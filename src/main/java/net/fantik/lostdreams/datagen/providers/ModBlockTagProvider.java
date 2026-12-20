@@ -19,6 +19,9 @@ public class ModBlockTagProvider extends BlockTagsProvider {
 
     @Override
     protected void addTags(HolderLookup.Provider provider) {
+        tag(BlockTags.PORTALS).add(ModBlocks.NULL_ZONE_PORTAL.get(), ModBlocks.ASTEROID_PORTAL.get(),
+                ModBlocks.SKYBLOCK_PORTAL.get(), ModBlocks.GIGA_APARTMENTS_PORTAL.get(), ModBlocks.CHESS_PORTAL.get());
+
         // Брёвна
         tag(BlockTags.LOGS)
                 .add(ModBlocks.DUSKWILLOW_LOG.get())
@@ -113,6 +116,7 @@ public class ModBlockTagProvider extends BlockTagsProvider {
 
         tag(BlockTags.MINEABLE_WITH_PICKAXE)
                 .add(ModBlocks.NULL_STONE.get())
+                .add(ModBlocks.DUSTY_STONE.get())
                 .add(ModBlocks.ZIRCON_ORE.get())
                 .add(ModBlocks.NULL_BRICKS.get())
                 .add(ModBlocks.NULL_CRACKED_BRICKS.get())

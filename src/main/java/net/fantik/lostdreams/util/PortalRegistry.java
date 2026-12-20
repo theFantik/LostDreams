@@ -27,7 +27,7 @@ public class PortalRegistry {
     /** Найти определение портала по блоку рамки */
     public static PortalDefinition findByFrame(Block frameBlock) {
         for (PortalDefinition def : PORTALS) {
-            if (def.getFrameBlock() == frameBlock) return def;
+            if (def.isFrame(frameBlock)) return def;
         }
         return null;
     }

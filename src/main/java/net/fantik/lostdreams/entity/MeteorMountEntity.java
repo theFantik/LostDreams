@@ -3,9 +3,12 @@ package net.fantik.lostdreams.entity;
 import net.fantik.lostdreams.item.ModItems;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundTeleportEntityPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
@@ -17,6 +20,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.UUID;
 
 public class MeteorMountEntity extends Entity {
 
@@ -38,6 +43,10 @@ public class MeteorMountEntity extends Entity {
     private static final double BOOST_MAX_SPEED   = MAX_SPEED * BOOST_MULTIPLIER;
     /** Длительность буста в тиках (15 секунд × 20 тиков) */
     private static final int    BOOST_DURATION_TICKS = 15 * 20; // 300
+
+    @Nullable private UUID formerRider;
+    private long dismountTime;
+    private int handoffTicks;
 
     private int    lerpSteps;
     private double lerpX, lerpY, lerpZ;
@@ -210,23 +219,48 @@ public class MeteorMountEntity extends Entity {
     protected void removePassenger(Entity passenger) {
         Vec3 velocity = passenger.getKnownMovement();
         super.removePassenger(passenger);
-        if (!level().isClientSide) {
+        if (level().isClientSide && passenger instanceof Player player && player.isLocalPlayer()) {
+            // The local rider ignored relative position packets while steering.
+            lerpSteps = 0;
+            handoffTicks = 3;
+            syncPacketPositionCodec(getX(), getY(), getZ());
+        } else if (!level().isClientSide) {
+            if (passenger instanceof ServerPlayer player) {
+                formerRider = player.getUUID();
+                dismountTime = level().getGameTime();
+            }
             setDeltaMovement(velocity.lengthSqr() > BOOST_MAX_SPEED * BOOST_MAX_SPEED
                     ? velocity.normalize().scale(BOOST_MAX_SPEED) : velocity);
             hasImpulse = true;
         }
     }
 
+    // After the tracker has sent the dismount, anchor the former rider once to the
+    // authoritative position. Other observers have already seen the full flight.
+    private void syncDismount(ServerLevel server) {
+        if (formerRider == null || server.getGameTime() == dismountTime) return;
+        var player = server.getServer().getPlayerList().getPlayer(formerRider);
+        formerRider = null;
+        if (player != null && player.level() == server && !hasPassenger(player)) {
+            player.connection.send(new ClientboundTeleportEntityPacket(this));
+        }
+    }
+
+    @Override public double lerpTargetX() { return lerpSteps > 0 ? lerpX : getX(); }
+    @Override public double lerpTargetY() { return lerpSteps > 0 ? lerpY : getY(); }
+    @Override public double lerpTargetZ() { return lerpSteps > 0 ? lerpZ : getZ(); }
+    @Override public float lerpTargetYRot() { return lerpSteps > 0 ? (float)lerpYRot : getYRot(); }
+    @Override public float lerpTargetXRot() { return lerpSteps > 0 ? (float)lerpXRot : getXRot(); }
+
     private void tickLerp() {
+        // A rider can be a packet ahead of the server on release. Let the first
+        // updates catch up instead of drawing a backwards step along the flight path.
+        if (handoffTicks > 0) {
+            handoffTicks--;
+            if (lerpSteps > 0 && new Vec3(lerpX, lerpY, lerpZ).subtract(position()).dot(getDeltaMovement()) < 0) return;
+        }
         if (this.lerpSteps > 0) {
-            double t = 1.0 / this.lerpSteps;
-            this.setPos(
-                    Mth.lerp(t, this.getX(), this.lerpX),
-                    Mth.lerp(t, this.getY(), this.lerpY),
-                    Mth.lerp(t, this.getZ(), this.lerpZ)
-            );
-            this.setYRot(Mth.rotLerp((float) t, getYRot(), (float) lerpYRot));
-            this.setXRot((float) Mth.lerp(t, this.getXRot(), this.lerpXRot));
+            lerpPositionAndRotationStep(lerpSteps, lerpX, lerpY, lerpZ, lerpYRot, lerpXRot);
             this.lerpSteps--;
         }
     }
@@ -236,12 +270,15 @@ public class MeteorMountEntity extends Entity {
     public void tick() {
         super.tick();
 
-        if (!level().isClientSide) {
+        if (level() instanceof ServerLevel server) {
+            syncDismount(server);
             tickBoostServer();
             if (!isVehicle()) applyFallPhysics();
         } else if (isControlledByLocalInstance() && getRider() != null) {
             lerpSteps = 0;
+            handoffTicks = 0;
             tickRiding(getRider());
+            syncPacketPositionCodec(getX(), getY(), getZ());
         } else {
             tickLerp();
         }

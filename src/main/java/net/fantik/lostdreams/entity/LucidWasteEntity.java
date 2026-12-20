@@ -12,6 +12,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.control.FlyingMoveControl;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
@@ -31,6 +32,8 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 import java.util.EnumSet;
 
 public class LucidWasteEntity extends PathfinderMob implements GeoEntity {
+    final AvoidZirconCampfireGoal avoidCampfire = new AvoidZirconCampfireGoal(this);
+
     private static final RawAnimation FLIGHT = RawAnimation.begin().thenLoop("animation.lucid_waste.flight");
     private static final RawAnimation ORBIT = RawAnimation.begin().thenLoop("animation.lucid_waste.orbit");
     private final AnimatableInstanceCache animationCache = GeckoLibUtil.createInstanceCache(this);
@@ -60,6 +63,8 @@ public class LucidWasteEntity extends PathfinderMob implements GeoEntity {
 
     public LucidWasteEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
+        this.moveControl = new FlyingMoveControl(this, 30, true);
+        goalSelector.addGoal(0, avoidCampfire);
         this.setNoGravity(true);
         this.setPathfindingMalus(PathType.WATER, -1.0f);
     }
@@ -68,8 +73,16 @@ public class LucidWasteEntity extends PathfinderMob implements GeoEntity {
         return Mob.createMobAttributes()
                 .add(Attributes.MAX_HEALTH, 25.0)
                 .add(Attributes.MOVEMENT_SPEED, 0.25)
+                .add(Attributes.FLYING_SPEED, 0.30)
                 .add(Attributes.FOLLOW_RANGE, 24.0)
                 .add(Attributes.ATTACK_DAMAGE, 1.5);
+    }
+
+    @Override
+    protected float getFlyingSpeed() {
+        // Only the avoidance goal flies along a navigation path. The usual attack and idle
+        // goals steer independently and must retain their normal speeds.
+        return getNavigation().isDone() ? super.getFlyingSpeed() : 0.085F;
     }
 
     @Override
@@ -176,7 +189,7 @@ public class LucidWasteEntity extends PathfinderMob implements GeoEntity {
             }
 
             // Движение к цели
-            double speed = 0.18;
+            double speed = 0.16;
             if (dist > 0.1) {
                 Vec3 velocity = new Vec3(dx / dist * speed, dy / dist * speed, dz / dist * speed);
                 wisp.setDeltaMovement(wisp.getDeltaMovement().scale(0.5).add(velocity));
@@ -254,7 +267,7 @@ public class LucidWasteEntity extends PathfinderMob implements GeoEntity {
             double dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
 
             if (dist > 0.1) {
-                double speed = 0.12;
+                double speed = 0.105;
                 Vec3 velocity = new Vec3(dx / dist * speed, dy / dist * speed, dz / dist * speed);
                 wisp.setDeltaMovement(wisp.getDeltaMovement().scale(0.5).add(velocity));
 

@@ -1,77 +1,81 @@
 package net.fantik.lostdreams.util;
 
+import net.fantik.lostdreams.world.dimension.ApartmentsDimension;
+import net.fantik.lostdreams.world.dimension.ChessDimension;
+import net.fantik.lostdreams.world.dimension.SkyBlockDimension;
+import net.fantik.lostdreams.world.dimension.SkyBlockIslandGenerator;
+import net.fantik.lostdreams.world.dimension.SurrealAsteroidsDimension;
+import net.fantik.lostdreams.block.PortalBlock;
+import net.minecraft.BlockUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceKey;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.portal.DimensionTransition;
+import net.minecraft.world.phys.Vec3;
+
+import javax.annotation.Nullable;
 
 public class PortalTeleporter {
 
-    public static final String COOLDOWN_KEY = "portal_cooldown";
-    private static final int COOLDOWN_TICKS = 80;
-
     private static final int SEARCH_RADIUS = 32;
+    private static final DimensionTransition.PostDimensionTransition ON_ARRIVAL =
+            DimensionTransition.PLAY_PORTAL_SOUND.then(DimensionTransition.PLACE_PORTAL_TICKET)
+                    .then(Entity::resetFallDistance);
 
-    public static void teleport(ServerPlayer player, ServerLevel fromLevel, PortalDefinition def) {
-        int cooldown = player.getPersistentData().getInt(COOLDOWN_KEY);
-        if (cooldown > 0) return;
+    @Nullable
+    public static DimensionTransition destination(ServerLevel source, Entity entity, BlockPos entry, PortalDefinition def) {
+        var key = source.dimension().equals(def.getDestination()) ? Level.OVERWORLD : def.getDestination();
+        ServerLevel target = source.getServer().getLevel(key);
+        if (target == null || target == source) return null;
 
-        // Определяем куда телепортировать
-        ResourceKey<Level> targetKey;
-        if (fromLevel.dimension().equals(def.getDestination())) {
-            targetKey = Level.OVERWORLD;
-        } else {
-            targetKey = def.getDestination();
+        BlockPos exit = findExistingPortal(target, entry, def);
+        if (exit == null) exit = createPortal(target, entry, def);
+        if (exit == null) {
+            if (entity instanceof ServerPlayer player) {
+                player.displayClientMessage(Component.translatable("message.lostdreams.no_safe_landing"), true);
+            }
+            return null;
         }
 
-        ServerLevel toLevel = fromLevel.getServer().getLevel(targetKey);
-        if (toLevel == null || fromLevel == toLevel) return;
-
-        BlockPos playerPos = player.blockPosition();
-
-        // 1. Ищем существующий портал
-        BlockPos destination = findExistingPortal(toLevel, playerPos, def);
-
-        // 2. Если не нашли - создаем новый
-        if (destination == null) {
-            destination = createPortal(toLevel, playerPos, def);
+        // Respect the usable width of the opening, also for boats, horses and other wide entities.
+        Direction.Axis fromAxis = source.getBlockState(entry).getValue(PortalBlock.AXIS);
+        Direction.Axis toAxis = target.getBlockState(exit).getValue(PortalBlock.AXIS);
+        Vec3 offset = entity.getRelativePortalPosition(fromAxis, opening(source, entry, fromAxis, def));
+        var opening = opening(target, exit, toAxis, def);
+        var size = entity.getDimensions(entity.getPose());
+        double along = opening.axis1Size * 0.5 + (offset.x - 0.5) * Math.max(0, opening.axis1Size - size.width());
+        double up = offset.y * Math.max(0, opening.axis2Size - size.height());
+        Vec3 pos = Vec3.atBottomCenterOf(opening.minCorner).add(
+                toAxis == Direction.Axis.X ? along - 0.5 : 0, up, toAxis == Direction.Axis.Z ? along - 0.5 : 0);
+        pos = net.minecraft.world.level.portal.PortalShape.findCollisionFreePosition(pos, target, entity, size);
+        Vec3 motion = entity.getDeltaMovement();
+        float yaw = entity.getYRot();
+        if (fromAxis != toAxis) {
+            motion = new Vec3(motion.z, motion.y, -motion.x);
+            yaw += 90;
         }
-
-        if (destination == null) {
-            // entityInside may fire for several blocks each tick.
-            player.getPersistentData().putInt(COOLDOWN_KEY, COOLDOWN_TICKS);
-            return;
-        }
-
-        // Телепортируем прямо в блок портала
-        player.teleportTo(toLevel,
-                destination.getX() + 0.5,
-                destination.getY(), // Убрал +1, чтобы не кидало на верхнюю рамку
-                destination.getZ() + 0.5,
-                player.getYRot(),
-                player.getXRot());
-
-        player.getPersistentData().putInt(COOLDOWN_KEY, COOLDOWN_TICKS);
-        player.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 30, 0, false, false));
+        return new DimensionTransition(target, pos, motion, yaw, entity.getXRot(), ON_ARRIVAL);
     }
 
-    public static void tickCooldown(ServerPlayer player) {
-        int cooldown = player.getPersistentData().getInt(COOLDOWN_KEY);
-        if (cooldown > 0) {
-            player.getPersistentData().putInt(COOLDOWN_KEY, cooldown - 1);
-        }
+    private static BlockUtil.FoundRectangle opening(ServerLevel level, BlockPos pos, Direction.Axis axis, PortalDefinition def) {
+        BlockState portal = level.getBlockState(pos);
+        return BlockUtil.getLargestRectangleAround(pos, axis, def.getMaxWidth(), Direction.Axis.Y, def.getMaxHeight(),
+                candidate -> level.getBlockState(candidate) == portal);
     }
 
     static BlockPos findExistingPortal(ServerLevel level, BlockPos near, PortalDefinition def) {
         // Read existing sections, including old saves, without generating full terrain for the entire search.
-        int minY = Math.max(level.getMinBuildHeight(), near.getY() - SEARCH_RADIUS);
-        int maxY = Math.min(level.getMaxBuildHeight() - 1, near.getY() + SEARCH_RADIUS);
+        // The apartment fields are at Y=0, while the original frame may be hundreds of blocks higher.
+        int minY = level.getMinBuildHeight();
+        int maxY = level.getMaxBuildHeight() - 1;
         int minX = near.getX() - SEARCH_RADIUS, maxX = near.getX() + SEARCH_RADIUS;
         int minZ = near.getZ() - SEARCH_RADIUS, maxZ = near.getZ() + SEARCH_RADIUS;
         int closest = Integer.MAX_VALUE;
@@ -92,7 +96,7 @@ public class PortalTeleporter {
                                 cursor.set(x, y, z);
                                 int distance = near.distManhattan(cursor);
                                 if (distance >= closest || !level.getWorldBorder().isWithinBounds(cursor)) continue;
-                                if (chunk.getBlockState(cursor.below()).is(def.getFrameBlock())
+                                if (def.isFrame(chunk.getBlockState(cursor.below()).getBlock())
                                         && chunk.getBlockState(cursor.above()).is(def.getPortalBlock())) {
                                     closest = distance;
                                     result = cursor.immutable();
@@ -106,8 +110,9 @@ public class PortalTeleporter {
         return result;
     }
 
-    private static BlockPos createPortal(ServerLevel level, BlockPos near, PortalDefinition def) {
-        BlockPos target = findSafeSpot(level, near, def);
+    static BlockPos createPortal(ServerLevel level, BlockPos near, PortalDefinition def) {
+        boolean needsPad = SurrealAsteroidsDimension.isSurrealAsteroids(level) || SkyBlockDimension.isSkyBlock(level);
+        BlockPos target = findSafeSpot(level, near, def, needsPad);
 
         if (target == null) return null;
 
@@ -115,6 +120,15 @@ public class PortalTeleporter {
         int h = def.getMinHeight();
         BlockState frame = def.getFrameBlock().defaultBlockState();
         BlockState portalState = def.getPortalBlock().defaultBlockState();
+
+        // Keep two walkable rows on both sides of a floating exit.
+        if (needsPad) {
+            for (BlockPos floor : BlockPos.betweenClosed(target.offset(-1, -1, -2), target.offset(w, -1, 2))) {
+                if (floor.getZ() != target.getZ() && level.isEmptyBlock(floor)) {
+                    level.setBlockAndUpdate(floor, frame);
+                }
+            }
+        }
 
         // Пол и потолок
         for (int x = -1; x <= w; x++) {
@@ -139,14 +153,54 @@ public class PortalTeleporter {
         return target;
     }
 
-    private static BlockPos findSafeSpot(ServerLevel level, BlockPos near, PortalDefinition def) {
+    private static BlockPos findSafeSpot(ServerLevel level, BlockPos near, PortalDefinition def, boolean needsPad) {
         int w = def.getMinWidth();
         int h = def.getMinHeight();
+        boolean apartments = ApartmentsDimension.isApartments(level);
+        boolean chess = ChessDimension.isChessDim(level);
+        if (apartments) near = near.atY(2);
+        if (chess) near = near.atY(ChessDimension.BOARD_Y + 2);
+        if (needsPad && (near.getY() < level.getMinBuildHeight() + 2 || near.getY() + h >= level.getMaxBuildHeight())) {
+            near = near.atY(80);
+        }
+        // Do not reserve the volume needed to generate a future Skyblock starter island.
+        if (SkyBlockDimension.isSkyBlock(level) && SkyBlockIslandGenerator.nearStarterSite(near)) near = near.atY(96);
 
-        for (BlockPos pos : BlockPos.withinManhattan(near, 16, 16, 16)) {
-            if (isAreaClearForPortal(level, pos, w, h)) return pos.immutable();
+        for (BlockPos pos : BlockPos.withinManhattan(near, 16, apartments ? 0 : 16, 16)) {
+            if (needsPad ? canPlaceLanding(level, pos, w, h) : isAreaClearForPortal(level, pos, w, h)) {
+                return pos.immutable();
+            }
+        }
+        // High terraces and first trips from low-lying worlds may have no floor near the entry height.
+        if (chess || apartments || level.dimension() == Level.OVERWORLD) {
+            for (BlockPos pos : BlockPos.withinManhattan(near, 16, 0, 16)) {
+                int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, pos.getX(), pos.getZ());
+                BlockPos surface = pos.atY(y + 1);
+                if (isAreaClearForPortal(level, surface, w, h)) return surface;
+            }
         }
         return null;
+    }
+
+    // Validate the entire pad before writing. Never clear blocks for the frame or the exits.
+    private static boolean canPlaceLanding(ServerLevel level, BlockPos pos, int width, int height) {
+        if (pos.getY() - 1 < level.getMinBuildHeight() || pos.getY() + height >= level.getMaxBuildHeight()
+                || !level.getWorldBorder().isWithinBounds(pos.offset(-1, 0, -2))
+                || !level.getWorldBorder().isWithinBounds(pos.offset(width, 0, 2))) return false;
+        if (!level.isEmptyBlock(pos)) return false;
+        if (SkyBlockDimension.isSkyBlock(level) && pos.getY() >= 67 && pos.getY() <= 91
+                && SkyBlockIslandGenerator.nearStarterSite(pos)) return false;
+        for (BlockPos floor : BlockPos.betweenClosed(pos.offset(-1, -1, -2), pos.offset(width, -1, 2))) {
+            boolean frame = floor.getZ() == pos.getZ();
+            BlockState state = level.getBlockState(floor);
+            if (!state.isAir() && (frame || state.hasBlockEntity() || !state.getFluidState().isEmpty()
+                    || !state.isFaceSturdy(level, floor, Direction.UP))) return false;
+            int clearance = frame ? height + 1 : 2;
+            for (int y = 1; y <= clearance; y++) {
+                if (!level.isEmptyBlock(floor.above(y))) return false;
+            }
+        }
+        return true;
     }
 
     // Проверяем, влезет ли портал ЦЕЛИКОМ в эту точку
@@ -156,10 +210,14 @@ public class PortalTeleporter {
                 || !level.getWorldBorder().isWithinBounds(pos.east(width))) return false;
         for (int x = -1; x <= width; x++) {
             BlockPos ground = pos.offset(x, -2, 0);
-            if (!level.getBlockState(ground).isFaceSturdy(level, ground, Direction.UP)) return false;
+            BlockState floor = level.getBlockState(ground);
+            // Generated Giga Apartments fields have crops at Y=1 and invisible light at Y=2.
+            boolean field = ground.getY() == 0 && ApartmentsDimension.isApartments(level) && floor.is(Blocks.FARMLAND);
+            if (!field && !floor.isFaceSturdy(level, ground, Direction.UP)) return false;
             for (int y = -1; y <= height; y++) {
                 BlockPos current = pos.offset(x, y, 0);
                 BlockState state = level.getBlockState(current);
+                if (field && ((y == -1 && state.is(Blocks.POTATOES)) || (y == 0 && state.is(Blocks.LIGHT)))) continue;
                 if (state.hasBlockEntity() || !state.getFluidState().isEmpty()
                         || (!state.isAir() && !state.canBeReplaced())) return false;
             }

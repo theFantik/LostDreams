@@ -12,6 +12,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.neoforged.neoforge.client.model.generators.BlockStateProvider;
 import net.neoforged.neoforge.client.model.generators.ModelFile;
 import net.neoforged.neoforge.common.data.ExistingFileHelper;
+import net.neoforged.neoforge.registries.DeferredBlock;
 
 public class ModBlockStateProvider extends BlockStateProvider {
 
@@ -236,6 +237,12 @@ public class ModBlockStateProvider extends BlockStateProvider {
                 .modelForState().modelFile(models().getExistingFile(
                         modLoc("block/null_zone_portal_z"))).addModel();
 
+        portal(ModBlocks.ASTEROID_PORTAL);
+        portal(ModBlocks.SKYBLOCK_PORTAL);
+        portal(ModBlocks.GIGA_APARTMENTS_PORTAL);
+        portal(ModBlocks.CHESS_PORTAL);
+        simpleBlock(ModBlocks.DUSTY_STONE.get());
+
         // В registerStatesAndModels()
 
 // Цирконовая руда
@@ -246,11 +253,16 @@ public class ModBlockStateProvider extends BlockStateProvider {
                 models().torch("zircon_torch",
                                 modLoc("block/zircon_torch"))
                         .renderType("cutout"));
+    }
 
-
-
-
-
-
+    private void portal(DeferredBlock<PortalBlock> portal) {
+        var texture = blockTexture(portal.get());
+        var variants = getVariantBuilder(portal.get());
+        for (Direction.Axis axis : new Direction.Axis[]{Direction.Axis.X, Direction.Axis.Z}) {
+            String parent = axis == Direction.Axis.X ? "block/nether_portal_ns" : "block/nether_portal_ew";
+            var model = models().withExistingParent(portal.getId().getPath() + "_" + axis.getName(), mcLoc(parent))
+                    .texture("portal", texture).texture("particle", texture).renderType("translucent");
+            variants.partialState().with(PortalBlock.AXIS, axis).modelForState().modelFile(model).addModel();
+        }
     }
 }

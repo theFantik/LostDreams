@@ -201,6 +201,60 @@ public class StalkerTests {
     }
 
     @GameTest(template = "empty", batch = "mount")
+    public static void zirconAvoidance(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var fire = ModBlocks.ZIRCON_CAMPFIRE.get().defaultBlockState();
+        for (int x = 0; x < 5; x++) helper.setBlock(new BlockPos(x, 0, 2), Blocks.STONE);
+        helper.setBlock(CENTER, fire);
+        var bug = helper.spawn(ModEntities.NULL_BUG.get(), CENTER.east());
+        var wisp = helper.spawn(ModEntities.LUCID_WASTE.get(), CENTER.west().above());
+        var center = Vec3.atCenterOf(helper.absolutePos(CENTER));
+        helper.runAfterDelay(12, () -> {
+            helper.assertTrue(bug.position().distanceTo(center) > 1.6 && wisp.position().distanceTo(center) > 1.6,
+                    "Both enemies must retreat from an empty lit campfire");
+            helper.setBlock(CENTER, fire.setValue(net.minecraft.world.level.block.CampfireBlock.LIT, false));
+            helper.assertTrue(!bug.avoidCampfire.canUse() && !wisp.avoidCampfire.canUse(), "Extinguished fire repelled enemies");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", batch = "campfire")
+    public static void navigateAroundCampfireObstacle(GameTestHelper helper) {
+        for (var pos : BlockPos.betweenClosed(0, 0, 0, 4, 0, 4)) helper.setBlock(pos, Blocks.STONE);
+        for (var pos : BlockPos.betweenClosed(3, 1, 1, 3, 4, 3)) helper.setBlock(pos, Blocks.STONE);
+        helper.setBlock(CENTER.west(), ModBlocks.ZIRCON_CAMPFIRE.get());
+        var bug = helper.spawn(ModEntities.NULL_BUG.get(), CENTER);
+        var wisp = helper.spawn(ModEntities.LUCID_WASTE.get(), CENTER.above(2));
+        var start = Vec3.atBottomCenterOf(helper.absolutePos(CENTER));
+        helper.succeedWhen(() -> {
+            helper.assertTrue(bug.getX() > start.x + 1.5 || Math.abs(bug.getZ() - start.z) > 1.5,
+                    "Bug did not go around the wall");
+            helper.assertTrue(wisp.getX() > start.x + 1.5 || Math.abs(wisp.getZ() - start.z) > 1.5
+                            || wisp.getY() > start.y + 3.5,
+                    "Wisp did not fly around or over the wall");
+        });
+    }
+
+    @GameTest(template = "empty")
+    public static void movingMeteorDismount(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = helper.makeMockServerPlayerInLevel();
+        var meteor = helper.spawn(ModEntities.METEOR_MOUNT.get(), CENTER.above(3));
+        try {
+            helper.assertTrue(player.startRiding(meteor), "Cannot board moving meteor");
+            player.setKnownMovement(new Vec3(0.55, 0, 0.15));
+            player.stopRiding();
+            var start = meteor.position();
+            meteor.tick();
+            helper.assertTrue(meteor.getX() > start.x + 0.5 && meteor.getY() < start.y && meteor.getZ() > start.z,
+                    "Flying meteor must keep momentum and start falling");
+        } finally {
+            level.getServer().getPlayerList().remove(player);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
     public static void meteorDismount(GameTestHelper helper) {
         var rider = helper.makeMockPlayer(GameType.SURVIVAL);
         var mount = helper.spawn(ModEntities.METEOR_MOUNT.get(), CENTER.above(2));

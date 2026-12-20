@@ -7,6 +7,7 @@ import net.fantik.lostdreams.particle.ModParticles;
 import net.fantik.lostdreams.sound.ModSounds;
 import net.fantik.lostdreams.world.tree.DuskwillowTreeGrower;
 import net.minecraft.client.renderer.Sheets;
+import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffects;
@@ -36,12 +37,28 @@ public class ModBlocks {
 
     // порталы
 
-    public static final DeferredBlock<PortalBlock> NULL_ZONE_PORTAL = registerBlock("null_zone_portal",
-            () -> new PortalBlock(BlockBehaviour.Properties.of()
-                    .noCollission()
-                    .lightLevel(s -> 11)
-                    .strength(-1f, 3600000f)
-                    .noLootTable()));
+    public static final DeferredBlock<PortalBlock> NULL_ZONE_PORTAL =
+            registerPortal("null_zone_portal", ModParticles.NULL_PARTICLE);
+    public static final DeferredBlock<PortalBlock> ASTEROID_PORTAL =
+            registerPortal("asteroid_portal", () -> ParticleTypes.GLOW);
+
+    public static final DeferredBlock<PortalBlock> SKYBLOCK_PORTAL =
+            registerPortal("skyblock_portal", () -> ParticleTypes.END_ROD);
+    public static final DeferredBlock<PortalBlock> GIGA_APARTMENTS_PORTAL =
+            registerPortal("giga_apartments_portal", () -> ParticleTypes.ASH);
+    public static final DeferredBlock<PortalBlock> CHESS_PORTAL =
+            registerPortal("chess_portal", () -> ParticleTypes.WHITE_ASH);
+
+    public static final DeferredBlock<Block> DUSTY_STONE = registerBlock("dusty_stone",
+            () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.STONE)));
+
+    private static DeferredBlock<PortalBlock> registerPortal(String name, Supplier<? extends ParticleOptions> particles) {
+        return registerBlock(name, () -> new PortalBlock(BlockBehaviour.Properties.of()
+                .noCollission()
+                .lightLevel(s -> 11)
+                .strength(-1f, 3600000f)
+                .noLootTable(), particles));
+    }
 
 
     // функциональные блоки

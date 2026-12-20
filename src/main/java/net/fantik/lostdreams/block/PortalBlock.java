@@ -1,15 +1,12 @@
 package net.fantik.lostdreams.block;
 
-import net.fantik.lostdreams.particle.ModParticles;
 import net.fantik.lostdreams.util.PortalDefinition;
 import net.fantik.lostdreams.util.PortalRegistry;
 import net.fantik.lostdreams.util.PortalTeleporter;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
@@ -19,26 +16,33 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Portal;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
+import javax.annotation.Nullable;
 import java.util.List;
+import java.util.function.Supplier;
 
-public class PortalBlock extends Block {
+public class PortalBlock extends Block implements Portal {
 
     public static final EnumProperty<Direction.Axis> AXIS = BlockStateProperties.HORIZONTAL_AXIS;
 
     private static final VoxelShape SHAPE_X = Block.box(0, 0, 6, 16, 16, 10);
     private static final VoxelShape SHAPE_Z = Block.box(6, 0, 0, 10, 16, 16);
 
-    public PortalBlock(BlockBehaviour.Properties properties) {
+    private final Supplier<? extends ParticleOptions> particles;
+
+    public PortalBlock(BlockBehaviour.Properties properties, Supplier<? extends ParticleOptions> particles) {
         super(properties);
+        this.particles = particles;
         registerDefaultState(stateDefinition.any().setValue(AXIS, Direction.Axis.X));
     }
 
@@ -61,13 +65,26 @@ public class PortalBlock extends Block {
 
     @Override
     public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
-        if (!(level instanceof ServerLevel serverLevel)) return;
-        if (!(entity instanceof ServerPlayer player)) return;
+        // Both sides need contact: the client drives the overlay, the server drives travel.
+        if (entity.canUsePortal(false)) entity.setAsInsidePortal(this, pos);
+    }
 
+    @Override
+    public int getPortalTransitionTime(ServerLevel level, Entity entity) {
+        return ((Portal) Blocks.NETHER_PORTAL).getPortalTransitionTime(level, entity);
+    }
+
+    @Override
+    public Portal.Transition getLocalTransition() {
+        return Portal.Transition.CONFUSION;
+    }
+
+    @Nullable
+    @Override
+    public DimensionTransition getPortalDestination(ServerLevel level, Entity entity, BlockPos pos) {
         PortalDefinition def = PortalRegistry.findByPortalBlock(this);
-        if (def == null) return;
-
-        PortalTeleporter.teleport(player, serverLevel, def);
+        if (def == null || !level.getBlockState(pos).is(this)) return null;
+        return PortalTeleporter.destination(level, entity, pos, def);
     }
 
     @Override
@@ -101,7 +118,7 @@ public class PortalBlock extends Block {
             }
 
             level.addParticle(
-                    ModParticles.NULL_PARTICLE.get(),
+                    particles.get(),
                     x, y, z,
                     (random.nextDouble() - 0.5) * 0.5,
                     (random.nextDouble() - 0.5) * 0.5,
@@ -120,7 +137,7 @@ public class PortalBlock extends Block {
         } else {
             PortalDefinition def = PortalRegistry.findByPortalBlock(this);
             if (def != null) {
-                boolean isValidNeighbor = facingState.is(this) || facingState.is(def.getFrameBlock());
+                boolean isValidNeighbor = facingState.is(this) || def.isFrame(facingState.getBlock());
                 if (!isValidNeighbor) {
                     return Blocks.AIR.defaultBlockState();
                 }

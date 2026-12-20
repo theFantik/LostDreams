@@ -21,6 +21,12 @@ public class ModRecipeProvider extends RecipeProvider implements IConditionBuild
 
     @Override
     protected void buildRecipes(RecipeOutput output) {
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.BUILDING_BLOCKS, ModBlocks.DUSTY_STONE.get(), 4)
+                .requires(Items.STONE, 4)
+                .requires(Items.SAND)
+                .unlockedBy("has_stone", has(Items.STONE))
+                .save(output);
+
         ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, ModBlocks.CHESS_GRAY_FENCE.get(), 3)
                 .pattern("#I#").pattern("#I#")
                 .define('#', ModBlocks.CHESS_GRAY_PART)

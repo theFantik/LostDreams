@@ -8,6 +8,6 @@
     }
   },
   "rewards": {
-    "recipes": ["lostdreams:pillow"]
+    "recipes": ["lostdreams:pillow", "lostdreams:null_pillow"]
   }
 }

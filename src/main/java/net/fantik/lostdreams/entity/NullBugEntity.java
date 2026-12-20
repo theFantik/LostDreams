@@ -25,6 +25,8 @@ import software.bernie.geckolib.animation.RawAnimation;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 public class NullBugEntity extends Monster implements GeoEntity {
+    final AvoidZirconCampfireGoal avoidCampfire = new AvoidZirconCampfireGoal(this);
+
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.null_bug.idle");
     private static final RawAnimation WALK = RawAnimation.begin().thenLoop("animation.null_bug.walk");
     private static final RawAnimation BITE = RawAnimation.begin().thenPlay("animation.null_bug.bite");
@@ -32,6 +34,7 @@ public class NullBugEntity extends Monster implements GeoEntity {
 
     public NullBugEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
+        goalSelector.addGoal(0, avoidCampfire);
     }
 
     public static AttributeSupplier createAttributes() {

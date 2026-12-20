@@ -7,6 +7,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.neoforge.registries.DeferredBlock;
 
+import java.util.List;
+
 /**
  * Описание одного типа портала.
  * Регистрируй новые порталы через PortalRegistry.register(...)
@@ -21,7 +23,7 @@ import net.neoforged.neoforge.registries.DeferredBlock;
  */
 public class PortalDefinition {
 
-    private final Block frameBlock;
+    private final List<Block> frameBlocks;
     private final Block portalBlock;
     private final ResourceKey<Level> destination;
     private final int minWidth;
@@ -30,7 +32,7 @@ public class PortalDefinition {
     private final int maxHeight;
 
     private PortalDefinition(Builder builder) {
-        this.frameBlock    = builder.frameBlock;
+        this.frameBlocks   = builder.frameBlocks;
         this.portalBlock   = builder.portalBlock;
         this.destination   = builder.destination;
         this.minWidth      = builder.minWidth;
@@ -39,7 +41,9 @@ public class PortalDefinition {
         this.maxHeight     = builder.maxHeight;
     }
 
-    public Block getFrameBlock()          { return frameBlock; }
+    /** First material is used for generated exits. Every listed material is valid in a built frame. */
+    public Block getFrameBlock() { return frameBlocks.getFirst(); }
+    public boolean isFrame(Block block) { return frameBlocks.contains(block); }
     public Block getPortalBlock()         { return portalBlock; }
     public ResourceKey<Level> getDestination() { return destination; }
     public int getMinWidth()              { return minWidth; }
@@ -50,7 +54,7 @@ public class PortalDefinition {
     public static Builder builder() { return new Builder(); }
 
     public static class Builder {
-        private Block frameBlock;
+        private List<Block> frameBlocks = List.of();
         private Block portalBlock;
         private ResourceKey<Level> destination;
         private int minWidth  = 2;
@@ -58,7 +62,10 @@ public class PortalDefinition {
         private int maxWidth  = 21;
         private int maxHeight = 21;
 
-        public Builder frame(Block block)                        { this.frameBlock  = block; return this; }
+        public Builder frame(Block... blocks) {
+            this.frameBlocks = List.of(blocks);
+            return this;
+        }
         public Builder frame(DeferredBlock<? extends Block> b)   { return frame(b.get()); }
         public Builder portalBlock(Block block)                   { this.portalBlock = block; return this; }
         public Builder portalBlock(DeferredBlock<? extends Block> b) { return portalBlock(b.get()); }
@@ -69,7 +76,7 @@ public class PortalDefinition {
         public Builder maxHeight(int h)                           { this.maxHeight = h; return this; }
 
         public PortalDefinition build() {
-            if (frameBlock  == null) throw new IllegalStateException("Portal frame block not set");
+            if (frameBlocks.isEmpty()) throw new IllegalStateException("Portal frame block not set");
             if (portalBlock == null) throw new IllegalStateException("Portal block not set");
             if (destination == null) throw new IllegalStateException("Portal destination not set");
             return new PortalDefinition(this);

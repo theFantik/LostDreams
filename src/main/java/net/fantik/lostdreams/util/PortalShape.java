@@ -79,14 +79,14 @@ public class PortalShape {
             BlockState state = this.level.getBlockState(mut);
 
             if (!isInside(state)) {
-                if (state.is(def.getFrameBlock())) {
+                if (def.isFrame(state.getBlock())) {
                     return i;
                 }
                 break;
             }
 
             BlockState stateBelow = this.level.getBlockState(mut.move(Direction.DOWN));
-            if (!stateBelow.is(def.getFrameBlock())) {
+            if (!def.isFrame(stateBelow.getBlock())) {
                 break;
             }
         }
@@ -102,7 +102,7 @@ public class PortalShape {
     private boolean hasTopFrame(BlockPos.MutableBlockPos pos, int distanceToTop) {
         for (int i = 0; i < this.width; i++) {
             pos.set(this.bottomLeft).move(Direction.UP, distanceToTop).move(this.rightDir, i);
-            if (!this.level.getBlockState(pos).is(def.getFrameBlock())) {
+            if (!def.isFrame(this.level.getBlockState(pos).getBlock())) {
                 return false;
             }
         }
@@ -113,11 +113,11 @@ public class PortalShape {
         for (int i = 0; i <= def.getMaxHeight(); i++) {
             // Левая стенка
             pos.set(this.bottomLeft).move(Direction.UP, i).move(this.rightDir, -1);
-            if (!this.level.getBlockState(pos).is(def.getFrameBlock())) return i;
+            if (!def.isFrame(this.level.getBlockState(pos).getBlock())) return i;
 
             // Правая стенка
             pos.set(this.bottomLeft).move(Direction.UP, i).move(this.rightDir, this.width);
-            if (!this.level.getBlockState(pos).is(def.getFrameBlock())) return i;
+            if (!def.isFrame(this.level.getBlockState(pos).getBlock())) return i;
 
             // Внутренности
             for (int j = 0; j < this.width; j++) {

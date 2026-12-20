@@ -4,7 +4,8 @@
   "package": "net.fantik.lostdreams.mixin.client",
   "compatibilityLevel": "JAVA_21",
   "client": [
-    "LevelRendererMixin"
+    "LevelRendererMixin",
+    "GuiPortalMixin"
   ],
   "injectors": {
     "defaultRequire": 1

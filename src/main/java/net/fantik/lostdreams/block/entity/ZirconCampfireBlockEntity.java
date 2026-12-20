@@ -1,5 +1,6 @@
 package net.fantik.lostdreams.block.entity;
 
+import net.fantik.lostdreams.entity.AvoidZirconCampfireGoal;
 import net.fantik.lostdreams.particle.ModParticles;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -53,6 +54,8 @@ public class ZirconCampfireBlockEntity extends BlockEntity implements Clearable 
 
     public static void cookTick(Level level, BlockPos pos, BlockState state,
                                 ZirconCampfireBlockEntity be) {
+        // This ticker runs only for lit campfires on the server, even with no food.
+        AvoidZirconCampfireGoal.repelNearby(level, pos);
         boolean changed = false;
         for (int i = 0; i < be.items.size(); i++) {
             ItemStack stack = be.items.get(i);

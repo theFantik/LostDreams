@@ -52,6 +52,7 @@ public class ClientEvents {
 
     @SubscribeEvent
     public static void registerShaders(RegisterShadersEvent event) {
+        PortalOverlay.registerShader(event);
         try {
             ShaderInstance shader = new ShaderInstance(
                     event.getResourceProvider(),

@@ -105,6 +105,11 @@ public class ModCreativeModeTabs {
                         output.accept(ModBlocks.CHESS_GRAY_FENCE);
                         output.accept(ModItems.STURDY_TORCH_ITEM);
                         output.accept(ModBlocks.NULL_ZONE_PORTAL);
+                        output.accept(ModBlocks.ASTEROID_PORTAL);
+                        output.accept(ModBlocks.SKYBLOCK_PORTAL);
+                        output.accept(ModBlocks.GIGA_APARTMENTS_PORTAL);
+                        output.accept(ModBlocks.CHESS_PORTAL);
+                        output.accept(ModBlocks.DUSTY_STONE);
                         output.accept(ModBlocks.TEST_PORTAL);
                         output.accept(ModBlocks.DREAM_GENERATOR);
                         output.accept(ModBlocks.DREAM_ADVANCED_GENERATOR);

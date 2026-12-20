@@ -75,6 +75,11 @@ public class ModLanguageProvider extends LanguageProvider {
         add(ModBlocks.ZIRCON_CAMPFIRE.get(),"Zircon Campfire");
 
         add(ModBlocks.NULL_ZONE_PORTAL.get(), "Null Zone Portal");
+        add(ModBlocks.ASTEROID_PORTAL.get(), "Asteroid Portal");
+        add(ModBlocks.SKYBLOCK_PORTAL.get(), "Skyblock Portal");
+        add(ModBlocks.GIGA_APARTMENTS_PORTAL.get(), "Giga Apartments Portal");
+        add(ModBlocks.CHESS_PORTAL.get(), "Chess Dimension Portal");
+        add(ModBlocks.DUSTY_STONE.get(), "Dusty Stone");
 
         // Knowledge блоки
         add(ModBlocks.PINK_KNOWLEDGE_BLOCK.get(), "Pink Knowledge Block");

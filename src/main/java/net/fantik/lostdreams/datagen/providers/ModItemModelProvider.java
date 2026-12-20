@@ -33,8 +33,12 @@ public class ModItemModelProvider extends ItemModelProvider {
         basicItem(ModItems.LUCID_ESSENCE.get());
         basicItem(ModItems.DREAM_CATCHER.get());
         basicItem(ModItems.LUCID_CATCHER.get());
-        withExistingParent("null_zone_portal", mcLoc("item/generated"))
-                .texture("layer0", modLoc("block/null_zone_portal"));
+        for (var portal : java.util.List.of(ModBlocks.NULL_ZONE_PORTAL, ModBlocks.ASTEROID_PORTAL,
+                ModBlocks.SKYBLOCK_PORTAL, ModBlocks.GIGA_APARTMENTS_PORTAL, ModBlocks.CHESS_PORTAL)) {
+            String name = portal.getId().getPath();
+            withExistingParent(name, mcLoc("item/generated")).texture("layer0", modLoc("block/" + name));
+        }
+        blockItem(ModBlocks.DUSTY_STONE);
         basicItem(ModItems.NULL_BERRY.get());
         basicItem(ModItems.NULL_SEED.get());
         basicItem(ModItems.ZIRCON.get());

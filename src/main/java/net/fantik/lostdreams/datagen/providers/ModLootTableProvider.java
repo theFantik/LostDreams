@@ -59,6 +59,7 @@ public class ModLootTableProvider extends LootTableProvider {
         protected void generate() {
             // Простые блоки — дропают сами себя
             dropSelf(ModBlocks.NULL_STONE.get());
+            dropSelf(ModBlocks.DUSTY_STONE.get());
             dropSelf(ModBlocks.NULL_BLOSSOM.get());
             dropSelf(ModBlocks.NULL_BRICKS.get());
             dropSelf(ModBlocks.NULL_CRACKED_BRICKS.get());

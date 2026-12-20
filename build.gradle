@@ -159,6 +159,11 @@ def generatedResources = layout.projectDirectory.dir('src/generated/resources')
 def requiredResources = [
     'data/lostdreams/worldgen/placed_feature/null_cave_spawner_placed.json',
     'assets/lostdreams/models/item/null_zone_portal.json',
+    'assets/lostdreams/blockstates/asteroid_portal.json',
+    'assets/lostdreams/blockstates/skyblock_portal.json',
+    'assets/lostdreams/blockstates/giga_apartments_portal.json',
+    'assets/lostdreams/blockstates/chess_portal.json',
+    'assets/lostdreams/blockstates/dusty_stone.json',
     'assets/lostdreams/models/item/strange_pillow.json',
     'assets/lostdreams/blockstates/sturdy_torch.json',
     'assets/lostdreams/sounds.json'
