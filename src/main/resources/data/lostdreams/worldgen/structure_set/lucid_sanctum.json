@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "lostdreams:lucid_sanctum",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 30,
+    "separation": 12,
+    "salt": 39182461
+  }
+}

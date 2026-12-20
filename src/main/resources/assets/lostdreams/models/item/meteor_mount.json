@@ -1,0 +1,97 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "meteor": "lostdreams:entity/meteor",
+    "particle": "lostdreams:entity/meteor"
+  },
+  "elements": [
+    {
+      "from": [
+        2,
+        2,
+        0
+      ],
+      "to": [
+        14,
+        14,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#meteor",
+          "uv": [
+            3.0,
+            0.0,
+            6.0,
+            3.0
+          ],
+          "rotation": 0
+        },
+        "south": {
+          "texture": "#meteor",
+          "uv": [
+            6.0,
+            0.0,
+            9.0,
+            3.0
+          ],
+          "rotation": 180
+        },
+        "west": {
+          "texture": "#meteor",
+          "uv": [
+            0.0,
+            3.0,
+            3.0,
+            7.0
+          ],
+          "rotation": 90
+        },
+        "east": {
+          "texture": "#meteor",
+          "uv": [
+            6.0,
+            3.0,
+            9.0,
+            7.0
+          ],
+          "rotation": 270
+        },
+        "up": {
+          "texture": "#meteor",
+          "uv": [
+            9.0,
+            3.0,
+            12.0,
+            7.0
+          ],
+          "rotation": 180
+        },
+        "down": {
+          "texture": "#meteor",
+          "uv": [
+            3.0,
+            3.0,
+            6.0,
+            7.0
+          ],
+          "rotation": 0
+        }
+      }
+    }
+  ],
+  "display": {
+    "gui": {
+      "rotation": [
+        28,
+        137,
+        0
+      ],
+      "scale": [
+        0.78,
+        0.78,
+        0.78
+      ]
+    }
+  }
+}

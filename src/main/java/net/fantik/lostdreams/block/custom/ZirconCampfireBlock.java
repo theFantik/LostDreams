@@ -5,6 +5,7 @@ import net.fantik.lostdreams.block.entity.ModBlockEntities;
 import net.fantik.lostdreams.block.entity.ZirconCampfireBlockEntity;
 import net.fantik.lostdreams.entity.ModEntities;
 import net.fantik.lostdreams.particle.ModParticles;
+import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.stats.Stats;
 import net.minecraft.util.RandomSource;
@@ -28,9 +29,12 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 
 import javax.annotation.Nullable;
+import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.List;
 import java.util.Optional;
 
+@ParametersAreNonnullByDefault
+@MethodsReturnNonnullByDefault
 public class ZirconCampfireBlock extends CampfireBlock {
 
     public static final MapCodec<CampfireBlock> CODEC =
