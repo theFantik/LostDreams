@@ -67,6 +67,7 @@ public class LostDreams {
         ModBlocks.register(modEventBus);
 
         ModFeatures.register(modEventBus);
+        SanctumWaterProcessor.PROCESSORS.register(modEventBus);
         ModEntities.register(modEventBus);
         ModSounds.register(modEventBus);
         ModBiomeSources.register(modEventBus);

@@ -1,10 +1,8 @@
 package net.fantik.lostdreams.events;
 
 import net.fantik.lostdreams.LostDreams;
-import net.fantik.lostdreams.client.model.LucidWispModel;
 import net.fantik.lostdreams.client.model.MeteorModel;
 import net.fantik.lostdreams.client.model.MeteorWatcherModel;
-import net.fantik.lostdreams.client.model.NullBugModel;
 import net.fantik.lostdreams.client.renderer.*;
 import net.fantik.lostdreams.entity.*;
 import net.neoforged.api.distmarker.Dist;
@@ -20,6 +18,7 @@ public class EntityEventHandler {
     public static void onAttributeCreate(EntityAttributeCreationEvent event) {
         event.put(ModEntities.NULL_BUG.get(), NullBugEntity.createAttributes());
         event.put(ModEntities.LUCID_WASTE.get(), LucidWasteEntity.createAttributes().build());
+        event.put(ModEntities.LUCID_STALKER.get(), LucidStalkerEntity.createAttributes().build());
         event.put(ModEntities.METEOR.get(), MeteorEntity.createAttributes().build());
         event.put(ModEntities.METEOR_WATCHER.get(), MeteorWatcherEntity.createAttributes().build());
     }
@@ -29,8 +28,6 @@ public class EntityEventHandler {
 
         @SubscribeEvent
         public static void onRegisterLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {
-            event.registerLayerDefinition(NullBugModel.LAYER_LOCATION, NullBugModel::createBodyLayer);
-            event.registerLayerDefinition(LucidWispModel.LAYER_LOCATION, LucidWispModel::createBodyLayer);
             event.registerLayerDefinition(MeteorModel.LAYER_LOCATION, MeteorModel::createBodyLayer);
             event.registerLayerDefinition(MeteorWatcherModel.LAYER_LOCATION, MeteorWatcherModel::createBodyLayer);
         }
@@ -41,6 +38,8 @@ public class EntityEventHandler {
         public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
             event.registerEntityRenderer(ModEntities.NULL_BUG.get(), NullBugRenderer::new);
             event.registerEntityRenderer(ModEntities.LUCID_WASTE.get(), LucidWispRenderer::new);
+            event.registerEntityRenderer(ModEntities.LUCID_STALKER.get(), LucidStalkerRenderer::new);
+            event.registerEntityRenderer(ModEntities.STALKER_SPELL.get(), StalkerSpellRenderer::new);
             event.registerEntityRenderer(ModEntities.METEOR.get(), MeteorRenderer::new);
             event.registerEntityRenderer(ModEntities.METEOR_WATCHER.get(), MeteorWatcherRenderer::new);
             event.registerEntityRenderer(ModEntities.METEOR_MOUNT.get(), MeteorMountRenderer::new);

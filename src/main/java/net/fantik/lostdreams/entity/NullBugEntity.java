@@ -16,10 +16,19 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.loot.LootTable;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.animation.AnimatableManager;
+import software.bernie.geckolib.animation.AnimationController;
+import software.bernie.geckolib.animation.PlayState;
+import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
-public class NullBugEntity extends Monster {
-
-    public int attackTick = 0;
+public class NullBugEntity extends Monster implements GeoEntity {
+    private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.null_bug.idle");
+    private static final RawAnimation WALK = RawAnimation.begin().thenLoop("animation.null_bug.walk");
+    private static final RawAnimation BITE = RawAnimation.begin().thenPlay("animation.null_bug.bite");
+    private final AnimatableInstanceCache animationCache = GeckoLibUtil.createInstanceCache(this);
 
     public NullBugEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
@@ -57,20 +66,26 @@ public class NullBugEntity extends Monster {
     }
 
     @Override
-    public void tick() {
-        super.tick();
-        if (attackTick > 0) {
-            attackTick--;
-        }
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return animationCache;
+    }
+
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+        // Vanilla's interpolated stride also works for remote mobs between position packets.
+        controllers.add(new AnimationController<>(this, "movement", 3, state ->
+                state.setAndContinue(state.getLimbSwingAmount() > 0.04F ? WALK : IDLE)));
+        controllers.add(new AnimationController<>(this, "attack", 0, state -> PlayState.STOP)
+                .triggerableAnim("bite", BITE));
     }
 
     @Override
     public boolean doHurtTarget(net.minecraft.world.entity.Entity target) {
-        boolean result = super.doHurtTarget(target);
-        if (result) {
-            this.attackTick = 10;
+        boolean hit = super.doHurtTarget(target);
+        if (hit && !level().isClientSide) {
+            triggerAnim("attack", "bite");
         }
-        return result;
+        return hit;
     }
 
     @Override

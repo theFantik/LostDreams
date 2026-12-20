@@ -33,10 +33,19 @@ public class ModBlockStateProvider extends BlockStateProvider {
         simpleBlock(ModBlocks.NULL_BRICKS.get());
         simpleBlock(ModBlocks.NULL_CRACKED_BRICKS.get());
         simpleBlock(ModBlocks.NULL_GROUND.get());
+        simpleBlock(ModBlocks.LUCID_ALTAR.get(), models().getExistingFile(modLoc("block/lucid_altar")));
+        simpleBlock(ModBlocks.EMBER_RUNE.get());
         simpleBlock(ModBlocks.FEATHER_BLOCK.get());
         simpleBlock(ModBlocks.PINK_KNOWLEDGE_BLOCK.get());
         simpleBlock(ModBlocks.BLUE_KNOWLEDGE_BLOCK.get());
         simpleBlock(ModBlocks.GREEN_KNOWLEDGE_BLOCK.get());
+        fenceBlock(ModBlocks.CHESS_GRAY_FENCE.get(), blockTexture(ModBlocks.CHESS_GRAY_PART.get()));
+        simpleBlock(ModBlocks.STURDY_TORCH.get(), models().torch("sturdy_torch", modLoc("block/sturdy_torch"))
+                .renderType("cutout"));
+        var wallTorch = models().withExistingParent("sturdy_wall_torch", mcLoc("block/template_torch_wall"))
+                .texture("torch", modLoc("block/sturdy_torch")).renderType("cutout");
+        horizontalBlock(ModBlocks.STURDY_WALL_TORCH.get(), wallTorch, 90);
+
         simpleBlock(ModBlocks.CHESS_BLACK_PART.get());
         simpleBlock(ModBlocks.CHESS_WHITE_PART.get());
         simpleBlock(ModBlocks.CHESS_LIGHTGRAY_PART.get());

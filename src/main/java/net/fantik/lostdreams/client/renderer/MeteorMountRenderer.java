@@ -1,6 +1,8 @@
 package net.fantik.lostdreams.client.renderer;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import net.minecraft.util.Mth;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.fantik.lostdreams.LostDreams;
 import net.fantik.lostdreams.client.model.MeteorModel;
@@ -35,9 +37,13 @@ public class MeteorMountRenderer extends EntityRenderer<MeteorMountEntity> {
     public void render(MeteorMountEntity entity, float entityYaw, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight) {
         poseStack.pushPose();
 
-        // Переворачиваем и позиционируем модель так же, как это делает Майнкрафт для мобов
-        poseStack.scale(-1.0F, -1.0F, 1.0F);
-        poseStack.translate(0.0D, -1.501D, 0.0D);
+        float yaw = Mth.rotLerp(partialTick, entity.yRotO, entity.getYRot());
+        float pitch = Mth.lerp(partialTick, entity.xRotO, entity.getXRot());
+        poseStack.translate(0, 0.5, 0);
+        poseStack.mulPose(Axis.YP.rotationDegrees(180 - yaw));
+        poseStack.mulPose(Axis.XP.rotationDegrees(-pitch));
+        poseStack.scale(-1, -1, 1);
+        poseStack.translate(0, -1, 0);
 
         // Получаем буфер для отрисовки текстуры
         VertexConsumer vertexConsumer = bufferSource.getBuffer(this.model.renderType(this.getTextureLocation(entity)));

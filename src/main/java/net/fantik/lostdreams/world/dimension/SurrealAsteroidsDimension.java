@@ -15,15 +15,6 @@ public class SurrealAsteroidsDimension {
     );
 
     public static boolean isSurrealAsteroids(LevelAccessor level) {
-        if (level instanceof net.minecraft.server.level.ServerLevel serverLevel) {
-            return serverLevel.dimension().equals(SURREAL_ASTEROIDS_KEY);
-        }
-        if (level instanceof net.minecraft.client.multiplayer.ClientLevel clientLevel) {
-            return clientLevel.dimension().equals(SURREAL_ASTEROIDS_KEY);
-        }
-        if (level instanceof Level l) {
-            return l.dimension().equals(SURREAL_ASTEROIDS_KEY);
-        }
-        return false;
+        return level instanceof Level l && l.dimension().equals(SURREAL_ASTEROIDS_KEY);
     }
 }

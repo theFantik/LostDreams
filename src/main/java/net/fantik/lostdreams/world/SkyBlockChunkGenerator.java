@@ -61,7 +61,7 @@ public class SkyBlockChunkGenerator extends ChunkGenerator {
     public void spawnOriginalMobs(WorldGenRegion level) {}
 
     @Override
-    public int getGenDepth() { return 384; }
+    public int getGenDepth() { return 256; }
 
     @Override
     public CompletableFuture<ChunkAccess> fillFromNoise(Blender blender, RandomState random,
@@ -71,10 +71,10 @@ public class SkyBlockChunkGenerator extends ChunkGenerator {
     }
 
     @Override
-    public int getSeaLevel() { return -63; }
+    public int getSeaLevel() { return 0; }
 
     @Override
-    public int getMinY() { return -64; }
+    public int getMinY() { return 0; }
 
     @Override
     public int getBaseHeight(int x, int z, Heightmap.Types type,

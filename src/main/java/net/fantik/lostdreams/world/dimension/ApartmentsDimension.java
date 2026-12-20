@@ -15,15 +15,6 @@ public class ApartmentsDimension {
     );
 
     public static boolean isApartments(LevelAccessor level) {
-        if (level instanceof net.minecraft.server.level.ServerLevel serverLevel) {
-            return serverLevel.dimension().equals(APARTMENTS_KEY);
-        }
-        if (level instanceof net.minecraft.client.multiplayer.ClientLevel clientLevel) {
-            return clientLevel.dimension().equals(APARTMENTS_KEY);
-        }
-        if (level instanceof Level l) {
-            return l.dimension().equals(APARTMENTS_KEY);
-        }
-        return false;
+        return level instanceof Level l && l.dimension().equals(APARTMENTS_KEY);
     }
 }

@@ -24,3 +24,5 @@ runs
 run-data
 
 repo
+# Rebuilt by runData in CI and on the first JAR build
+/src/generated/resources/

@@ -62,7 +62,7 @@ public class ClientEvents {
                     DefaultVertexFormat.POSITION_TEX
             );
 
-            TestPortalShader.SHADER = shader;
+            event.registerShader(shader, loaded -> TestPortalShader.SHADER = loaded);
 
         } catch (Exception e) {
             throw new RuntimeException(

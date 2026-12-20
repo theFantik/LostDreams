@@ -3,6 +3,7 @@ package net.fantik.lostdreams.item;
 import net.fantik.lostdreams.LostDreams;
 import net.fantik.lostdreams.block.ModBlocks;
 import net.fantik.lostdreams.entity.ModEntities;
+import net.fantik.lostdreams.item.custom.FireVortexItem;
 import net.fantik.lostdreams.item.custom.MeteorMountItem;
 import net.fantik.lostdreams.item.custom.NullBerryItem;
 import net.fantik.lostdreams.item.custom.NullSeedItem;
@@ -23,8 +24,14 @@ public class ModItems {
     public static final DeferredItem<Item> NULL_PILLOW = ITEMS.register("null_pillow",
             () -> new Item(new Item.Properties()));
 
+    public static final DeferredItem<Item> STRANGE_PILLOW = ITEMS.register("strange_pillow",
+            () -> new Item(new Item.Properties()));
+
     public static final DeferredItem<Item> BUG_ANTENNA = ITEMS.register("bug_antenna",
             () -> new Item(new Item.Properties()));
+
+    public static final DeferredItem<Item> FIRE_VORTEX = ITEMS.register("fire_vortex",
+            () -> new FireVortexItem(new Item.Properties().stacksTo(1).fireResistant().rarity(Rarity.EPIC)));
 
     public static final DeferredItem<Item> LUCID_ESSENCE = ITEMS.register("lucid_essence", () -> new Item(new Item.Properties()) );
     public static final DeferredItem<Item> STRANGE_ESSENCE = ITEMS.register("strange_essence", () -> new Item(new Item.Properties()) );
@@ -46,6 +53,9 @@ public class ModItems {
 
     public static final DeferredItem<Item> LUCID_WASTE_SPAWN_EGG = ITEMS.register("lucid_waste_spawn_egg",
             () -> new SpawnEggItem(ModEntities.LUCID_WASTE.get(), 0xffffff, 0xffffff, new Item.Properties()));
+
+    public static final DeferredItem<Item> LUCID_STALKER_SPAWN_EGG = ITEMS.register("lucid_stalker_spawn_egg",
+            () -> new SpawnEggItem(ModEntities.LUCID_STALKER.get(), 0xffffff, 0xffffff, new Item.Properties()));
 
     public static final DeferredItem<Item> METEOR_SPAWN_EGG = ITEMS.register("meteor_spawn_egg",
             () -> new SpawnEggItem(ModEntities.METEOR.get(), 0xffffff,0xffffff, new Item.Properties()));
@@ -75,6 +85,11 @@ public class ModItems {
                             .stacksTo(16)));
 
     public static final DeferredItem<Item> METEOR_MOUNT_ITEM = ITEMS.register("meteor_mount_item", () -> new MeteorMountItem(new Item.Properties().stacksTo(1)));
+
+    public static final DeferredItem<StandingAndWallBlockItem> STURDY_TORCH_ITEM =
+            ITEMS.register("sturdy_torch", () -> new StandingAndWallBlockItem(
+                    ModBlocks.STURDY_TORCH.get(), ModBlocks.STURDY_WALL_TORCH.get(),
+                    new Item.Properties(), Direction.DOWN));
 
     public static final DeferredItem<StandingAndWallBlockItem> ZIRCON_TORCH_ITEM =
             ITEMS.register("zircon_torch",

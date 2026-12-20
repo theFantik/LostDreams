@@ -21,17 +21,20 @@ public class DreamCatcherHandler {
     @SubscribeEvent
     public static void onPlayerTick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
-        if (player.level().getGameTime() % 10 != 0) return;
+        if ((player.tickCount + player.getId()) % 10 != 0) return;
 
         boolean holding = player.getMainHandItem().is(ModItems.DREAM_CATCHER.get())
                 || player.getOffhandItem().is(ModItems.DREAM_CATCHER.get());
 
-        if (!holding) return;
+        if (holding && !LucidCatcherHandler.isHolding(player)) {
+            highlightMobs(player, RANGE);
+        }
+    }
 
-        // Находим всех мобов в радиусе и накладываем свечение
+    static void highlightMobs(ServerPlayer player, int range) {
         List<LivingEntity> entities = player.level().getEntitiesOfClass(
                 LivingEntity.class,
-                player.getBoundingBox().inflate(RANGE),
+                player.getBoundingBox().inflate(range),
                 e -> !(e instanceof Player)
         );
 

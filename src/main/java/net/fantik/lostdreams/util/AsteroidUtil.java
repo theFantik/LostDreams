@@ -58,14 +58,17 @@ public class AsteroidUtil {
     public static void generateAsteroidInChunk(ChunkAccess chunk, BlockPos base,
                                                int r, ShapeType shape,
                                                AsteroidType type, RandomSource chunkRandom) {
-        BlockState rock = getRock(type);
-        BlockState ore = getOre(type);
-
         int chunkMinX = chunk.getPos().getMinBlockX();
         int chunkMaxX = chunk.getPos().getMaxBlockX();
         int chunkMinZ = chunk.getPos().getMinBlockZ();
         int chunkMaxZ = chunk.getPos().getMaxBlockZ();
 
+        int bound = r + 1;
+        if (base.getX() + bound < chunkMinX || base.getX() - bound > chunkMaxX
+                || base.getZ() + bound < chunkMinZ || base.getZ() - bound > chunkMaxZ) return;
+
+        BlockState rock = getRock(type);
+        BlockState ore = getOre(type);
         int minY = chunk.getMinBuildHeight();
         int maxY = chunk.getMaxBuildHeight();
 
@@ -80,16 +83,10 @@ public class AsteroidUtil {
         boolean hollow = r >= 7 && astRandom.nextFloat() < 0.15f;
 
         // Создаем шум на основе сида астероида, а не чанка!
-        NormalNoise noise = NormalNoise.create(astRandom, 0, 1.0);
-        int caveOffsetX = astRandom.nextInt(Math.max(1, r / 2)) - r / 4;
-        int caveOffsetY = astRandom.nextInt(Math.max(1, r / 2)) - r / 4;
-        int caveOffsetZ = astRandom.nextInt(Math.max(1, r / 2)) - r / 4;
-
-        int bound = r + 1;
-
-        boolean allowOpenCaves = large &&
-                (shape == ShapeType.SPHERE || shape == ShapeType.CUBE || shape == ShapeType.SATURN) &&
-                astRandom.nextFloat() < 0.15f;
+        NormalNoise noise = large && !hollow ? NormalNoise.create(astRandom, 0, 1.0) : null;
+        int caveOffsetX = noise == null ? 0 : astRandom.nextInt(Math.max(1, r / 2)) - r / 4;
+        int caveOffsetY = noise == null ? 0 : astRandom.nextInt(Math.max(1, r / 2)) - r / 4;
+        int caveOffsetZ = noise == null ? 0 : astRandom.nextInt(Math.max(1, r / 2)) - r / 4;
 
         for (int x = -bound; x <= bound; x++) {
             int wx = base.getX() + x;
@@ -118,22 +115,13 @@ public class AsteroidUtil {
                     int distSq = x*x + y*y + z*z;
 
                     // ПЕЩЕРЫ: Генерируются ТОЛЬКО если астероид НЕ полый
-                    if (large && !hollow) {
+                    if (noise != null && distSq < r * r * 0.5) {
                         double nx = (x + caveOffsetX) * 0.12;
                         double ny = (y + caveOffsetY) * 0.12;
                         double nz = (z + caveOffsetZ) * 0.12;
-                        double noiseVal = noise.getValue(nx, ny, nz);
-
-                        if (noiseVal > 0.45 && distSq < r*r * 0.5) {
-                            if (allowOpenCaves) continue;
-                            if (distSq < r*r * 0.5) continue;
-                        }
-
-                        double tunnel = noise.getValue(nx * 2, ny * 2, nz * 2);
-                        if (Math.abs(tunnel) < 0.008 && distSq < r*r * 0.35) {
-                            if (allowOpenCaves) continue;
-                            if (distSq < r*r * 0.35) continue;
-                        }
+                        if (noise.getValue(nx, ny, nz) > 0.45) continue;
+                        if (distSq < r * r * 0.35
+                                && Math.abs(noise.getValue(nx * 2, ny * 2, nz * 2)) < 0.008) continue;
                     }
 
                     // Генерация руды (используем детерминированную функцию)

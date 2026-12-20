@@ -1,6 +1,7 @@
 package net.fantik.lostdreams.block.custom;
 
 import com.mojang.serialization.MapCodec;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.fantik.lostdreams.block.ModBlocks;
 import net.fantik.lostdreams.entity.ModEntities;
 import net.minecraft.core.BlockPos;
@@ -10,9 +11,9 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.BushBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.BonemealableBlock;
+import net.minecraft.world.level.block.BushBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -121,6 +122,7 @@ public class NullCropBlock extends BushBlock implements BonemealableBlock {
          * 2. От каждого заражённого ищем соседей которые можно заразить
          * 3. Заражаем соседей — так зона растёт равномерно от краёв
          */
+        LongOpenHashSet seen = new LongOpenHashSet();
         List<BlockPos> infectedBlocks = new ArrayList<>();
         List<BlockPos> frontier = new ArrayList<>(); // граница заражения
 
@@ -142,8 +144,7 @@ public class NullCropBlock extends BushBlock implements BonemealableBlock {
         // Ищем границу — незаражённые блоки рядом с заражёнными
         for (BlockPos infected : infectedBlocks) {
             // Проверяем 4 стороны (горизонтально)
-            for (Direction dir : new Direction[]{
-                    Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST}) {
+            for (Direction dir : Direction.Plane.HORIZONTAL) {
                 BlockPos neighbor = infected.relative(dir);
 
                 // Проверяем на уровне, выше и ниже
@@ -153,8 +154,7 @@ public class NullCropBlock extends BushBlock implements BonemealableBlock {
                     // Должен быть в радиусе от crop
                     if (!isInRadius(cropPos, candidate, radius)) continue;
 
-                    if (isInfectable(level.getBlockState(candidate))
-                            && !frontier.contains(candidate)) {
+                    if (seen.add(candidate.asLong()) && isInfectable(level.getBlockState(candidate))) {
                         frontier.add(candidate);
                     }
                 }
@@ -163,15 +163,11 @@ public class NullCropBlock extends BushBlock implements BonemealableBlock {
 
         if (frontier.isEmpty()) return;
 
-        // Перемешиваем для случайности
-        Collections.shuffle(frontier, new java.util.Random(random.nextLong()));
-
-        // Заражаем infectCount блоков из границы
-        int infected = 0;
-        for (BlockPos target : frontier) {
-            if (infected >= infectCount) break;
-            infectBlock(level, target, random, age);
-            infected++;
+        // Partial Fisher-Yates: uniformly sample at most three different positions.
+        int count = Math.min(infectCount, frontier.size());
+        for (int i = 0; i < count; i++) {
+            Collections.swap(frontier, i, i + random.nextInt(frontier.size() - i));
+            infectBlock(level, frontier.get(i), random, age);
         }
     }
 

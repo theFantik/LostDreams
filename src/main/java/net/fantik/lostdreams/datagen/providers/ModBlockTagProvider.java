@@ -57,6 +57,7 @@ public class ModBlockTagProvider extends BlockTagsProvider {
         tag(BlockTags.LEAVES).add(ModBlocks.DUSKWILLOW_LEAVES.get());
 
         // Заборы
+        tag(BlockTags.FENCES).add(ModBlocks.CHESS_GRAY_FENCE.get());
         tag(BlockTags.FENCES).add(ModBlocks.DUSKWILLOW_FENCE.get()).add(ModBlocks.NULL_FENCE.get());
         tag(BlockTags.WOODEN_FENCES).add(ModBlocks.DUSKWILLOW_FENCE.get()).add(ModBlocks.NULL_FENCE.get());
 
@@ -128,6 +129,7 @@ public class ModBlockTagProvider extends BlockTagsProvider {
                 .add(ModBlocks.SURREAL_PURPLE_RANDOMITE_ORE.get())
                 .add(ModBlocks.SURREAL_RED_RANDOMITE_ORE.get())
                 .add(ModBlocks.SURREAL_YELLOW_RANDOMITE_ORE.get())
+                .add(ModBlocks.CHESS_GRAY_FENCE.get())
                 .add(ModBlocks.CHESS_WHITE_PART.get())
                 .add(ModBlocks.CHESS_BLACK_PART.get())
                 .add(ModBlocks.CHESS_GRAY_PART.get())

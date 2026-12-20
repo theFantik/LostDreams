@@ -22,6 +22,10 @@ public class ModLanguageProvider extends LanguageProvider {
         add("container.lostdreams.dream_generator", "Dream Generator");
 
         // Items
+        add(ModItems.STRANGE_PILLOW.get(), "Strange Pillow");
+        add(ModBlocks.CHESS_GRAY_FENCE.get(), "Gray Chess Fence");
+        add(ModBlocks.STURDY_TORCH.get(), "Sturdy Torch");
+        add(ModBlocks.TEST_PORTAL.get(), "Test Portal");
         add(ModItems.PILLOW.get(), "Pillow");
         add(ModItems.NULL_PILLOW.get(), "Null Pillow");
         add(ModItems.NULL_BERRY.get(), "Null Berry");
@@ -32,11 +36,23 @@ public class ModLanguageProvider extends LanguageProvider {
         add(ModItems.NULL_SIGN_ITEM.get(), "Null Sign");
         add(ModItems.NULL_HANGING_SIGN_ITEM.get(), "Null Hanging Sign");
         add(ModItems.BUG_ANTENNA.get(), "Null Bug Antenna");
+        add("block.lostdreams.lucid_altar", "Lucid Altar");
+        add("block.lostdreams.ember_rune", "Ember Rune");
+        add("item.lostdreams.fire_vortex", "Fire Vortex");
+        add("message.lostdreams.altar.peaceful", "The Stalker cannot appear on Peaceful difficulty.");
+        add("message.lostdreams.altar.active", "A Lucid Stalker is already nearby.");
+        add("message.lostdreams.altar.cost", "The altar requires %s Lucid Essence.");
+        add("message.lostdreams.altar.blocked", "Clear the space above the altar.");
+        add("message.lostdreams.fire_vortex.ground", "Stand on solid ground to release the wave.");
+        add("tooltip.lostdreams.fire_vortex.wind", "Use to ride the wind for 7 seconds. Look to steer.");
+        add("tooltip.lostdreams.fire_vortex.wave", "Sneak and use to release a ring of fire.");
+        add("tooltip.lostdreams.fire_vortex.cooldown", "Shared cooldown of 10 seconds");
         add(ModItems.LUCID_ESSENCE.get(), "Lucid Essence");
         add(ModItems.DREAM_CATCHER.get(), "Dream Catcher");
         add(ModItems.LUCID_CATCHER.get(), "Lucid Catcher");
         add(ModItems.NULL_BUG_SPAWN_EGG.get(), "Null Bug Spawn Egg");
         add(ModItems.LUCID_WASTE_SPAWN_EGG.get(), "Lucid Waste Spawn Egg");
+        add(ModItems.LUCID_STALKER_SPAWN_EGG.get(), "Lucid Stalker Spawn Egg");
         add(ModItems.METEOR_SPAWN_EGG.get(), "Meteor Spawn Egg");
         add(ModItems.METEOR_WATCHER_SPAWN_EGG.get(), "Meteor Watcher Spawn Egg");
         add(ModItems.METEOR_CORE.get(), "Meteor Core");
@@ -130,10 +146,13 @@ public class ModLanguageProvider extends LanguageProvider {
         add("creativetab.lostdreams.dream_items", "Dream Items");
         add("creativetab.lostdreams.dream_blocks", "Dream Blocks");
         add("creativetab.lostdreams.dream_mobs", "Dream Mobs");
+        add("message.lostdreams.no_safe_landing", "No safe place to land was found.");
         add("message.lostdreams.sleep_warning", "Sleeping within a dream is troublesome...");
         add("message.lostdreams.curse_warning", "This bed is already cursed");
         add("entity.lostdreams.null_bug","Null Bug");
         add("entity.lostdreams.lucid_waste","Lucid Waste");
+        add("entity.lostdreams.lucid_stalker", "Lucid Stalker");
+        add("entity.lostdreams.stalker_spell", "Stalker's Flame");
         add("entity.lostdreams.meteor","Meteor");
         add("entity.lostdreams.meteor_watcher","Meteor Watcher");
         add("entity.lostdreams.meteor_mount.boost_activated","§6Meteor boost activated! §e(15s)");

@@ -22,16 +22,26 @@ public class ModItemModelProvider extends ItemModelProvider {
     @Override
     protected void registerModels() {
         // Простые предметы (item/generated)
+        basicItem(ModItems.STRANGE_PILLOW.get());
+        withExistingParent("sturdy_torch", mcLoc("item/generated"))
+                .texture("layer0", modLoc("block/sturdy_torch"));
+        withExistingParent("chess_gray_fence", mcLoc("block/fence_inventory"))
+                .texture("texture", modLoc("block/chess_gray_part"));
         basicItem(ModItems.PILLOW.get());
         basicItem(ModItems.NULL_PILLOW.get());
         basicItem(ModItems.BUG_ANTENNA.get());
         basicItem(ModItems.LUCID_ESSENCE.get());
         basicItem(ModItems.DREAM_CATCHER.get());
         basicItem(ModItems.LUCID_CATCHER.get());
+        withExistingParent("null_zone_portal", mcLoc("item/generated"))
+                .texture("layer0", modLoc("block/null_zone_portal"));
         basicItem(ModItems.NULL_BERRY.get());
         basicItem(ModItems.NULL_SEED.get());
         basicItem(ModItems.ZIRCON.get());
         basicItem(ModItems.ZIRCON_FERTILIZER.get());
+        basicItem(ModItems.NULL_BUG_SPAWN_EGG.get());
+        basicItem(ModItems.LUCID_WASTE_SPAWN_EGG.get());
+        basicItem(ModItems.LUCID_STALKER_SPAWN_EGG.get());
         basicItem(ModItems.METEOR_SPAWN_EGG.get());
         basicItem(ModItems.METEOR_WATCHER_SPAWN_EGG.get());
         basicItem(ModItems.STRANGE_ESSENCE.get());
@@ -40,15 +50,7 @@ public class ModItemModelProvider extends ItemModelProvider {
 
         withExistingParent("zircon_torch",mcLoc("item/generated")).texture("layer0", modLoc("block/zircon_torch"));
 
-
-        // Spawn eggs — используют builtin/template_spawn_egg
-        withExistingParent(ModItems.NULL_BUG_SPAWN_EGG.get().toString(),
-                mcLoc("item/template_spawn_egg"));
-        withExistingParent(ModItems.LUCID_WASTE_SPAWN_EGG.get().toString(),
-                mcLoc("item/template_spawn_egg"));
-
-        withExistingParent("meteor_mount_item", mcLoc("item/generated"))
-                .texture("layer0", modLoc("item/meteor_spawn_egg"));
+        withExistingParent("meteor_mount_item", modLoc("item/meteor_mount"));
 
 
 
@@ -134,6 +136,9 @@ public class ModItemModelProvider extends ItemModelProvider {
         blockItem(ModBlocks.NULL_BRICKS);
         blockItem(ModBlocks.NULL_CRACKED_BRICKS);
         blockItem(ModBlocks.NULL_GROUND);
+        blockItem(ModBlocks.LUCID_ALTAR);
+        blockItem(ModBlocks.EMBER_RUNE);
+        basicItem(ModItems.FIRE_VORTEX.get());
         blockItem(ModBlocks.FEATHER_BLOCK);
         blockItem(ModBlocks.PINK_KNOWLEDGE_BLOCK);
         blockItem(ModBlocks.BLUE_KNOWLEDGE_BLOCK);

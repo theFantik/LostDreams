@@ -63,6 +63,8 @@ public class ModLootTableProvider extends LootTableProvider {
             dropSelf(ModBlocks.NULL_BRICKS.get());
             dropSelf(ModBlocks.NULL_CRACKED_BRICKS.get());
             dropSelf(ModBlocks.NULL_GROUND.get());
+            add(ModBlocks.LUCID_ALTAR.get(), noDrop());
+            dropSelf(ModBlocks.EMBER_RUNE.get());
             dropSelf(ModBlocks.FEATHER_BLOCK.get());
             dropSelf(ModBlocks.PINK_KNOWLEDGE_BLOCK.get());
             dropSelf(ModBlocks.BLUE_KNOWLEDGE_BLOCK.get());
@@ -73,6 +75,8 @@ public class ModLootTableProvider extends LootTableProvider {
             dropSelf(ModBlocks.SURREAL_LIGHTBLUE_ROCK.get());
             dropSelf(ModBlocks.SURREAL_GREEN_ROCK.get());
             dropSelf(ModBlocks.SURREAL_YELLOW_ROCK.get());
+            dropSelf(ModBlocks.CHESS_GRAY_FENCE.get());
+            dropSelf(ModBlocks.STURDY_TORCH.get());
             dropSelf(ModBlocks.CHESS_BLACK_PART.get());
             dropSelf(ModBlocks.CHESS_LIGHTGRAY_PART.get());
             dropSelf(ModBlocks.CHESS_WHITE_PART.get());

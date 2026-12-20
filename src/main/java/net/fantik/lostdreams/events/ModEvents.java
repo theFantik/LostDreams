@@ -11,19 +11,13 @@ import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
-import net.minecraft.world.phys.AABB;
+import net.minecraft.world.level.entity.EntityTypeTest;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.level.SleepFinishedTimeEvent;
 
-import java.util.List;
-
 @EventBusSubscriber(modid = LostDreams.MOD_ID)
 public class ModEvents {
-
-    private static final String CURSE_TAG        = "lostdreams_bed_curse";
-    private static final String CURSE_TYPE_NULL  = "null_zone";
-    private static final String CURSE_TYPE_LUCID = "lucid";
 
     @SubscribeEvent
     public static void onSleepFinished(SleepFinishedTimeEvent event) {
@@ -36,18 +30,10 @@ public class ModEvents {
                     tryGenerateForBed(serverLevel, bedPos, getPlayerBonus(serverLevel, bedPos)));
         }
 
-        // --- Жители ---
-        // Ищем всех жителей которые спят в этом мире
-        List<Villager> villagers = serverLevel.getEntitiesOfClass(
-                Villager.class,
-                new AABB(serverLevel.getWorldBorder().getMinX(),
-                        serverLevel.getMinBuildHeight(),
-                        serverLevel.getWorldBorder().getMinZ(),
-                        serverLevel.getWorldBorder().getMaxX(),
-                        serverLevel.getMaxBuildHeight(),
-                        serverLevel.getWorldBorder().getMaxZ()),
-                Villager::isSleeping
-        );
+        // Query loaded entities directly, avoiding a section scan across the entire world border.
+        var villagers = serverLevel.getEntities(EntityTypeTest.forClass(Villager.class),
+                villager -> villager.isSleeping()
+                        && serverLevel.getWorldBorder().isWithinBounds(villager.getBoundingBox()));
 
         for (Villager villager : villagers) {
             villager.getSleepingPos().ifPresent(bedPos ->
@@ -82,11 +68,12 @@ public class ModEvents {
      */
     private static int getPlayerBonus(ServerLevel level, BlockPos bedPos) {
         BlockEntity bedBE = level.getBlockEntity(bedPos);
-        if (bedBE == null || !bedBE.getPersistentData().contains(CURSE_TAG)) return 0;
+        if (bedBE == null || !bedBE.getPersistentData().contains(SleepEventHandler.CURSE_TAG)) return 0;
 
-        String curseType = bedBE.getPersistentData().getString(CURSE_TAG);
-        if (CURSE_TYPE_LUCID.equals(curseType)) return 2;
-        if (CURSE_TYPE_NULL.equals(curseType)) return 1;
+        String curseType = bedBE.getPersistentData().getString(SleepEventHandler.CURSE_TAG);
+        if (SleepEventHandler.CURSE_TYPE_STRANGE.equals(curseType)) return 3;
+        if (SleepEventHandler.CURSE_TYPE_LUCID.equals(curseType)) return 2;
+        if (SleepEventHandler.CURSE_TYPE_NULL.equals(curseType)) return 1;
         return 0;
     }
 

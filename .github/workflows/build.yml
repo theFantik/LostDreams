@@ -21,5 +21,11 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Generate NeoForge resources
+        run: ./gradlew runData
+
       - name: Build with Gradle
         run: ./gradlew build
+
+      - name: Verify gameplay on the NeoForge test server
+        run: ./gradlew runGameTestServer -PlostDreamsGameTests

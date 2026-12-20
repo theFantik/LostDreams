@@ -17,88 +17,53 @@ public class IslandShapeUtil {
             Blocks.LAPIS_ORE.defaultBlockState(),
     };
 
-    /**
-     * Возвращает Y координату поверхности острова (для размещения деревьев, грибов и т.д.)
-     */
+    /** Возвращает высоту общей площадки относительно base. */
     public static int buildIsland(WorldGenLevel level, BlockPos base,
                                   int rX, int rZ, RandomSource random,
                                   BlockState top, BlockState middle, BlockState bottom) {
+        boolean rounded = random.nextInt(10) == 0;
+        int surfaceY = rounded ? 0 : Math.max(0, (rX + rZ) / 8 - 1);
+        int depth = rounded ? Math.max(3, (rX + rZ) / 4) : Math.max(5, (rX + rZ) / 2);
+        depth += random.nextInt(3) - 1;
 
-        // Редко (10%) — старая эллипсоидная форма
-        if (random.nextInt(10) == 0) {
-            return buildEllipsoid(level, base, rX, rZ, random, top, middle, bottom);
-        }
-
-        int rYTop = Math.max(1, (rX + rZ) / 8);
-        int rYBottom = Math.max(5, (rX + rZ) / 2);
-        int surfaceY = 0;
-
+        // Плавные изгибы берега и небольшой наклон нижней части свои у каждого острова.
+        double phase = random.nextDouble() * Math.TAU;
+        double detail = random.nextDouble() * Math.TAU;
+        double taper = 0.48 + random.nextDouble() * 0.30;
+        double leanX = 0.28 * Math.cos(phase);
+        double leanZ = 0.28 * Math.sin(phase);
         for (int x = -rX; x <= rX; x++) {
             for (int z = -rZ; z <= rZ; z++) {
-                double horizDist = Math.sqrt((double)(x*x)/(rX*rX) + (double)(z*z)/(rZ*rZ));
-                if (horizDist > 1.0) continue;
+                double u = (double) x / rX;
+                double v = (double) z / rZ;
+                double radiusSq = u * u + v * v;
+                if (radiusSq > 1.12 * 1.12) continue;
+                double angle = Math.atan2(v, u);
+                double coast = 0.98 + 0.085 * Math.sin(3 * angle + phase)
+                        + 0.055 * Math.sin(5 * angle + detail);
+                if (radiusSq > coast * coast) continue;
 
-                int yTop = (int)(rYTop * (1.0 - horizDist * 0.5));
-                int yBottom = -(int)(rYBottom * Math.pow(1.0 - horizDist, 0.5));
-                int noise = (int)((random.nextFloat() - 0.5f) * 2.0f);
-                yBottom += noise;
+                // Радиус сплошного центра >= 0.84. Дом 5x5 всегда опирается на все 25 столбцов.
+                double distance = Math.min(1, Math.sqrt(radiusSq) / coast);
+                double profile = rounded ? Math.sqrt(1 - distance * distance) : Math.pow(1 - distance, taper);
+                double slope = 1 + u * leanX + v * leanZ;
+                int floor = -Math.max(1, (int) Math.round(depth * profile * slope));
 
-                if (x == 0 && z == 0) surfaceY = yTop;
-
-                for (int y = yBottom; y <= yTop; y++) {
-                    BlockPos pos = base.offset(x, y, z);
-                    double depthRatio = (double)(y - yBottom) / Math.max(1, yTop - yBottom);
-                    BlockState state;
-                    if (y == yTop) {
-                        state = top;
-                    } else if (depthRatio > 0.4) {
-                        state = middle;
-                    } else {
-                        state = bottom;
+                for (int y = floor; y <= surfaceY; y++) {
+                    double ratio = (double) (y - floor) / (surfaceY - floor);
+                    BlockState state = y == surfaceY ? top : ratio > 0.4 ? middle : bottom;
+                    if (y < surfaceY - 1 && ratio < 0.4
+                            && (state.is(Blocks.STONE) || state.is(Blocks.DEEPSLATE)
+                            || state.is(Blocks.SANDSTONE) || state.is(Blocks.RED_SANDSTONE)
+                            || state.is(Blocks.NETHERRACK) || state.is(Blocks.BLACKSTONE))
+                            && random.nextFloat() < 0.06f) {
+                        state = RANDOM_ORES[random.nextInt(RANDOM_ORES.length)];
                     }
-                    level.setBlock(pos, state, 2);
-
-                    // Руды только глубоко — не на поверхности и не рядом с ней
-                    if (y < yTop - 1 && depthRatio < 0.4) {
-                        if (random.nextFloat() < 0.06f) {
-                            if (state.is(Blocks.STONE) || state.is(Blocks.DEEPSLATE) ||
-                                    state.is(Blocks.SANDSTONE) || state.is(Blocks.RED_SANDSTONE) ||
-                                    state.is(Blocks.NETHERRACK) || state.is(Blocks.BLACKSTONE)) {
-                                level.setBlock(pos, RANDOM_ORES[random.nextInt(RANDOM_ORES.length)], 2);
-                            }
-                        }
-                    }
+                    level.setBlock(base.offset(x, y, z), state, 2);
                 }
             }
         }
         return surfaceY;
-    }
-
-    private static int buildEllipsoid(WorldGenLevel level, BlockPos base,
-                                      int rX, int rZ, RandomSource random,
-                                      BlockState top, BlockState middle, BlockState bottom) {
-        int rY = Math.max(3, (rX + rZ) / 4);
-        for (int x = -rX; x <= rX; x++) {
-            for (int y = -rY; y <= 0; y++) {
-                for (int z = -rZ; z <= rZ; z++) {
-                    double e = (double)(x*x)/(rX*rX) + (double)(y*y)/(rY*rY) + (double)(z*z)/(rZ*rZ);
-                    if (e > 1.0) continue;
-                    BlockPos pos = base.offset(x, y, z);
-                    BlockState state;
-                    if (y == 0) state = top;
-                    else if (y >= -(rY / 2)) state = middle;
-                    else state = bottom;
-                    level.setBlock(pos, state, 2);
-                    // Руды только глубоко
-                    if (y < -1 && (state.is(Blocks.STONE) || state.is(Blocks.DEEPSLATE))) {
-                        if (random.nextFloat() < 0.06f) {
-                            level.setBlock(pos, RANDOM_ORES[random.nextInt(RANDOM_ORES.length)], 2);
-                        }
-                    }
-                }
-            }
-        }
-        return 0;
     }
 
     public static boolean canPlace(WorldGenLevel level, BlockPos base) {

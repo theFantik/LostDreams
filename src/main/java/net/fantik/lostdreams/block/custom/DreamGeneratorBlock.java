@@ -2,7 +2,6 @@ package net.fantik.lostdreams.block.custom;
 
 import com.mojang.serialization.MapCodec;
 
-import net.fantik.lostdreams.block.entity.ModBlockEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -15,8 +14,6 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.entity.BlockEntityTicker;
-import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -102,13 +99,6 @@ public class DreamGeneratorBlock extends BaseEntityBlock {
 
     public GeneratorTier getTier() {
         return tier;
-    }
-
-    @Nullable
-    @Override
-    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        return createTickerHelper(type, ModBlockEntities.DREAM_GENERATOR.get(),
-                (lvl, pos, blockState, be) -> DreamGeneratorBlockEntity.tick(lvl, pos, blockState, be));
     }
 
     // Открытие GUI

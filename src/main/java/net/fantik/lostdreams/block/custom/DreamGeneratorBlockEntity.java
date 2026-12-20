@@ -13,7 +13,6 @@ import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -59,19 +58,28 @@ public class DreamGeneratorBlockEntity extends BaseContainerBlockEntity {
             }
         }
 
-        if (generated) {
-            setChanged();
-            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_ALL);
-            level.setBlock(worldPosition,
-                    getBlockState().setValue(DreamGeneratorBlock.HAS_RESOURCE, true),
-                    Block.UPDATE_ALL);
-        }
+        if (generated) setChanged();
     }
 
-    public static void tick(Level level, BlockPos pos, BlockState state, DreamGeneratorBlockEntity be) {
-        boolean hasItems = be.items.stream().anyMatch(s -> !s.isEmpty());
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        updateResourceState();
+    }
+
+    @Override
+    public void setChanged() {
+        super.setChanged();
+        updateResourceState();
+    }
+
+    private void updateResourceState() {
+        if (level == null || level.isClientSide || isRemoved()) return;
+        BlockState state = level.getBlockState(worldPosition);
+        if (!(state.getBlock() instanceof DreamGeneratorBlock)) return;
+        boolean hasItems = !isEmpty();
         if (state.getValue(DreamGeneratorBlock.HAS_RESOURCE) != hasItems) {
-            level.setBlock(pos, state.setValue(DreamGeneratorBlock.HAS_RESOURCE, hasItems), Block.UPDATE_ALL);
+            level.setBlock(worldPosition, state.setValue(DreamGeneratorBlock.HAS_RESOURCE, hasItems), Block.UPDATE_ALL);
         }
     }
 
@@ -96,7 +104,10 @@ public class DreamGeneratorBlockEntity extends BaseContainerBlockEntity {
 
     @Override
     public boolean isEmpty() {
-        return items.stream().allMatch(ItemStack::isEmpty);
+        for (ItemStack stack : items) {
+            if (!stack.isEmpty()) return false;
+        }
+        return true;
     }
 
     @Override

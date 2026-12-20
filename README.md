@@ -19,6 +19,14 @@ Lost Dreams
 - ???
 
 
+## Development
+
+Use JDK 21 and Minecraft 1.21.1 with NeoForge 21.1.172. On Windows use `gradlew.bat` in place of `./gradlew`.
+
+* Run `./gradlew runData` after cloning or changing a data provider, before launching a development client.
+* Run `./gradlew build` to package the mod. The first JAR build also runs data generation if core resources are absent.
+* Run `./gradlew runGameTestServer -PlostDreamsGameTests` after data generation for isolated gameplay tests. The test-only flat world preset includes the mod's dimensions. Run normal builds without this flag.
+
 ## First Look to Null Zone dimension
 <img width="1919" height="1000" alt="image" src="https://github.com/user-attachments/assets/8ea16341-def1-46a4-be06-a1f57d224c8b" />
 second look
@@ -36,6 +44,3 @@ Clouds biome
 
 ## First Look To Chess Dimension
 <img width="1919" height="1002" alt="image" src="https://github.com/user-attachments/assets/06fff1be-e30a-4f6e-a470-11ae04607197" />
-
-
-

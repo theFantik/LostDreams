@@ -51,6 +51,7 @@ public class ModItemTagProvider extends ItemTagsProvider {
 
 
         tag(ItemTags.PLANKS).add(ModBlocks.DUSKWILLOW_PLANKS.get().asItem(),ModBlocks.NULL_PLANKS.get().asItem());
+        tag(ItemTags.FENCES).add(ModBlocks.CHESS_GRAY_FENCE.get().asItem());
         tag(ItemTags.WOODEN_FENCES).add(ModBlocks.DUSKWILLOW_FENCE.get().asItem(),ModBlocks.NULL_FENCE.get().asItem());
         tag(ItemTags.WOODEN_DOORS).add(ModBlocks.DUSKWILLOW_DOOR.get().asItem(),ModBlocks.NULL_DOOR.get().asItem());
         tag(ItemTags.WOODEN_TRAPDOORS).add(ModBlocks.DUSKWILLOW_TRAPDOOR.get().asItem(),ModBlocks.NULL_TRAPDOOR.get().asItem());

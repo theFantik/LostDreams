@@ -1,6 +1,7 @@
 package net.fantik.lostdreams.util;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -8,15 +9,13 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-
-import java.util.Optional;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
 
 public class PortalTeleporter {
 
     public static final String COOLDOWN_KEY = "portal_cooldown";
     private static final int COOLDOWN_TICKS = 80;
 
-    // 32 блока — идеальный баланс: не лагает и достаточно далеко ищет
     private static final int SEARCH_RADIUS = 32;
 
     public static void teleport(ServerPlayer player, ServerLevel fromLevel, PortalDefinition def) {
@@ -44,7 +43,11 @@ public class PortalTeleporter {
             destination = createPortal(toLevel, playerPos, def);
         }
 
-        if (destination == null) return;
+        if (destination == null) {
+            // entityInside may fire for several blocks each tick.
+            player.getPersistentData().putInt(COOLDOWN_KEY, COOLDOWN_TICKS);
+            return;
+        }
 
         // Телепортируем прямо в блок портала
         player.teleportTo(toLevel,
@@ -65,21 +68,48 @@ public class PortalTeleporter {
         }
     }
 
-    private static BlockPos findExistingPortal(ServerLevel level, BlockPos near, PortalDefinition def) {
-        // Vanilla-метод: ищет от центра по спирали, очень быстро и не пропускает блоки
-        Optional<BlockPos> closest = BlockPos.findClosestMatch(near, SEARCH_RADIUS, SEARCH_RADIUS, pos ->
-                level.getBlockState(pos).is(def.getPortalBlock())
-        );
-        return closest.orElse(null);
+    static BlockPos findExistingPortal(ServerLevel level, BlockPos near, PortalDefinition def) {
+        // Read existing sections, including old saves, without generating full terrain for the entire search.
+        int minY = Math.max(level.getMinBuildHeight(), near.getY() - SEARCH_RADIUS);
+        int maxY = Math.min(level.getMaxBuildHeight() - 1, near.getY() + SEARCH_RADIUS);
+        int minX = near.getX() - SEARCH_RADIUS, maxX = near.getX() + SEARCH_RADIUS;
+        int minZ = near.getZ() - SEARCH_RADIUS, maxZ = near.getZ() + SEARCH_RADIUS;
+        int closest = Integer.MAX_VALUE;
+        BlockPos result = null;
+        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+        for (int cx = minX >> 4; cx <= (maxX >> 4); cx++) {
+            for (int cz = minZ >> 4; cz <= (maxZ >> 4); cz++) {
+                var chunk = level.getChunk(cx, cz, ChunkStatus.EMPTY);
+                int x0 = cx << 4, z0 = cz << 4;
+                for (int sy = minY >> 4; sy <= (maxY >> 4); sy++) {
+                    int y0 = sy << 4;
+                    var section = chunk.getSection(chunk.getSectionIndex(y0));
+                    if (section.hasOnlyAir() || !section.maybeHas(state -> state.is(def.getPortalBlock()))) continue;
+                    for (int y = Math.max(minY, y0); y <= Math.min(maxY, y0 + 15); y++) {
+                        for (int x = Math.max(minX, x0); x <= Math.min(maxX, x0 + 15); x++) {
+                            for (int z = Math.max(minZ, z0); z <= Math.min(maxZ, z0 + 15); z++) {
+                                if (!section.getBlockState(x & 15, y & 15, z & 15).is(def.getPortalBlock())) continue;
+                                cursor.set(x, y, z);
+                                int distance = near.distManhattan(cursor);
+                                if (distance >= closest || !level.getWorldBorder().isWithinBounds(cursor)) continue;
+                                if (chunk.getBlockState(cursor.below()).is(def.getFrameBlock())
+                                        && chunk.getBlockState(cursor.above()).is(def.getPortalBlock())) {
+                                    closest = distance;
+                                    result = cursor.immutable();
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return result;
     }
 
     private static BlockPos createPortal(ServerLevel level, BlockPos near, PortalDefinition def) {
         BlockPos target = findSafeSpot(level, near, def);
 
-        // Если вообще нет места (мы в сплошном камне), строим прямо там, где стоим
-        if (target == null) {
-            target = near;
-        }
+        if (target == null) return null;
 
         int w = def.getMinWidth();
         int h = def.getMinHeight();
@@ -113,38 +143,25 @@ public class PortalTeleporter {
         int w = def.getMinWidth();
         int h = def.getMinHeight();
 
-        // Ищем сверху вниз, проверяем каждый блок (без прыжков)
-        for (int dy = 16; dy >= -16; dy--) {
-            for (int dx = -16; dx <= 16; dx++) {
-                for (int dz = -16; dz <= 16; dz++) {
-                    BlockPos checkPos = near.offset(dx, dy, dz);
-                    if (isAreaClearForPortal(level, checkPos, w, h)) {
-                        return checkPos;
-                    }
-                }
-            }
+        for (BlockPos pos : BlockPos.withinManhattan(near, 16, 16, 16)) {
+            if (isAreaClearForPortal(level, pos, w, h)) return pos.immutable();
         }
         return null;
     }
 
     // Проверяем, влезет ли портал ЦЕЛИКОМ в эту точку
-    private static boolean isAreaClearForPortal(ServerLevel level, BlockPos pos, int width, int height) {
+    static boolean isAreaClearForPortal(ServerLevel level, BlockPos pos, int width, int height) {
+        if (pos.getY() - 2 < level.getMinBuildHeight() || pos.getY() + height >= level.getMaxBuildHeight()
+                || !level.getWorldBorder().isWithinBounds(pos.west())
+                || !level.getWorldBorder().isWithinBounds(pos.east(width))) return false;
         for (int x = -1; x <= width; x++) {
+            BlockPos ground = pos.offset(x, -2, 0);
+            if (!level.getBlockState(ground).isFaceSturdy(level, ground, Direction.UP)) return false;
             for (int y = -1; y <= height; y++) {
-                BlockPos currentPos = pos.offset(x, y, 0);
-                BlockState state = level.getBlockState(currentPos);
-
-                if (y == -1) {
-                    // Под порталом должен быть прочный блок (не воздух и не вода)
-                    if (state.isAir() || !state.getFluidState().isEmpty()) {
-                        return false;
-                    }
-                } else {
-                    // Тело портала и рамка должны заменять воздух или траву (replaceable)
-                    if (!state.isAir() && !state.canBeReplaced()) {
-                        return false;
-                    }
-                }
+                BlockPos current = pos.offset(x, y, 0);
+                BlockState state = level.getBlockState(current);
+                if (state.hasBlockEntity() || !state.getFluidState().isEmpty()
+                        || (!state.isAir() && !state.canBeReplaced())) return false;
             }
         }
         return true;

@@ -25,6 +25,12 @@ public class ModSoundProvider implements DataProvider {
     }
 
     private void registerSounds() {
+        add("entity.lucid_stalker.hurt", "lostdreams:entity/lucid_stalker/hurt1", "lostdreams:entity/lucid_stalker/hurt2");
+        add("entity.lucid_stalker.spikes", "lostdreams:entity/lucid_stalker/spikes");
+        add("entity.lucid_stalker.wave", "lostdreams:entity/lucid_stalker/wave");
+        add("entity.lucid_stalker.impact", "lostdreams:entity/lucid_stalker/impact");
+        add("entity.lucid_stalker.death", "lostdreams:entity/lucid_stalker/death");
+
         // Моб: null_bug
         add("entity.null_bug.ambient", "lostdreams:entity/null_bug/ambient");
         add("entity.null_bug.hurt",    "lostdreams:entity/null_bug/hurt");

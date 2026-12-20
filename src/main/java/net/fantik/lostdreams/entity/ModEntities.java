@@ -30,11 +30,23 @@ public class ModEntities {
                             .build(ResourceLocation.parse("lostdreams:lucid_waste").toString())
             );
 
+    public static final DeferredHolder<EntityType<?>, EntityType<LucidStalkerEntity>> LUCID_STALKER =
+            ENTITY_TYPES.register("lucid_stalker", () ->
+                    EntityType.Builder.of(LucidStalkerEntity::new, MobCategory.MONSTER)
+                            .sized(2.2F, 3.0F).eyeHeight(2.6F).fireImmune().clientTrackingRange(5)
+                            .build("lostdreams:lucid_stalker"));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<StalkerSpellEntity>> STALKER_SPELL =
+            ENTITY_TYPES.register("stalker_spell", () ->
+                    EntityType.Builder.of(StalkerSpellEntity::new, MobCategory.MISC)
+                            .sized(0.5F, 0.5F).fireImmune().noSave().noSummon().clientTrackingRange(5)
+                            .build("lostdreams:stalker_spell"));
+
     public static final DeferredHolder<EntityType<?>, EntityType<MeteorEntity>> METEOR =
             ENTITY_TYPES.register("meteor", () ->
                     EntityType.Builder.<MeteorEntity>of(MeteorEntity::new, MobCategory.MONSTER)
                             .sized(0.8f, 0.8f)
-                            .clientTrackingRange(64)
+                            .clientTrackingRange(6)
                             .updateInterval(3)
                             .build(ResourceLocation.parse("lostdreams:meteor").toString())
             );
@@ -43,7 +55,7 @@ public class ModEntities {
             ENTITY_TYPES.register("meteor_watcher", () ->
                     EntityType.Builder.of(MeteorWatcherEntity::new, MobCategory.MONSTER)
                             .sized(0.8f, 0.8f)
-                            .clientTrackingRange(64)
+                            .clientTrackingRange(6)
                             .updateInterval(3)
                             .build(ResourceLocation.parse("lostdreams:meteor_watcher").toString())
             );
@@ -52,7 +64,7 @@ public class ModEntities {
             ENTITY_TYPES.register("meteor_mount", () ->
                     EntityType.Builder.<MeteorMountEntity>of(MeteorMountEntity::new, MobCategory.MISC)
                             .sized(0.8f, 0.8f)
-                            .clientTrackingRange(80)
+                            .clientTrackingRange(8)
                             .updateInterval(1)   // Каждый тик — важно для плавного движения
                             .build("meteor_mount")
             );

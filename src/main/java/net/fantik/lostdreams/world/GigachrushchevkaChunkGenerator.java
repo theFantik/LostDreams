@@ -123,11 +123,11 @@ public class GigachrushchevkaChunkGenerator extends ChunkGenerator {
     }
 
     @Override public NoiseColumn getBaseColumn(int x, int z, LevelHeightAccessor level, RandomState random) {
-        return new NoiseColumn(-64, new BlockState[0]);
+        return new NoiseColumn(getMinY(), new BlockState[0]);
     }
 
     @Override public void addDebugScreenInfo(List<String> list, RandomState randomState, BlockPos blockPos) {}
     @Override public int getGenDepth() { return 640; }
     @Override public int getSeaLevel() { return 0; }
-    @Override public int getMinY() { return -64; }
+    @Override public int getMinY() { return -128; }
 }

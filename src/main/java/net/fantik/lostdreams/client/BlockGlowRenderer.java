@@ -3,17 +3,17 @@ package net.fantik.lostdreams.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.fantik.lostdreams.LostDreams;
+import net.fantik.lostdreams.item.ModItems;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.event.level.LevelEvent;
 
-import java.util.Collections;
 import java.util.List;
 
 @EventBusSubscriber(
@@ -22,19 +22,23 @@ import java.util.List;
         value = Dist.CLIENT)
 public class BlockGlowRenderer {
 
-    // Список позиций блоков для подсветки
-    private static volatile List<BlockPos> glowingBlocks =
-            Collections.emptyList();
-
-    // Время последнего обновления (для fade-out)
-    private static long lastUpdateTime = 0;
-
-    // Сколько тиков держим подсветку
-    private static final int GLOW_DURATION_TICKS = 30;
+    private static List<AABB> boxes = List.of();
+    private static long expiresAt;
 
     public static void updateGlowingBlocks(List<BlockPos> positions) {
-        glowingBlocks = List.copyOf(positions);
-        lastUpdateTime = System.currentTimeMillis();
+        var level = Minecraft.getInstance().level;
+        if (level == null || positions.isEmpty()) {
+            boxes = List.of();
+            return;
+        }
+        boxes = positions.stream().map(pos -> new AABB(pos).inflate(0.01)).toList();
+        // The server refreshes unchanged lists every 40 ticks.
+        expiresAt = level.getGameTime() + 60;
+    }
+
+    @SubscribeEvent
+    public static void onUnload(LevelEvent.Unload event) {
+        if (event.getLevel().isClientSide()) boxes = List.of();
     }
 
     @SubscribeEvent
@@ -42,10 +46,14 @@ public class BlockGlowRenderer {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES)
             return;
 
-        if (glowingBlocks.isEmpty()) return;
+        if (boxes.isEmpty()) return;
 
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null || mc.player == null) return;
+        if (mc.level == null || mc.player == null || mc.level.getGameTime() >= expiresAt) {
+            boxes = List.of();
+            return;
+        }
+        if (!mc.player.isHolding(ModItems.LUCID_CATCHER.get())) return;
 
         PoseStack poseStack = event.getPoseStack();
         var bufferSource = mc.renderBuffers().bufferSource();
@@ -62,10 +70,8 @@ public class BlockGlowRenderer {
         float b = 1.0f;
         float a = 1.0f;
 
-        for (BlockPos pos : glowingBlocks) {
-            // 🔥 анти-мерцание — увеличиваем коробку на 0.01
-            AABB box = new AABB(pos).inflate(0.01);
-
+        for (AABB box : boxes) {
+            if (!event.getFrustum().isVisible(box)) continue;
             LevelRenderer.renderLineBox(
                     poseStack, consumer,
                     box.minX, box.minY, box.minZ,

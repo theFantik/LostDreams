@@ -3,6 +3,7 @@ package net.fantik.lostdreams.world.feature;
 import com.mojang.serialization.Codec;
 import net.fantik.lostdreams.block.ModBlocks;
 import net.fantik.lostdreams.util.IslandShapeUtil;
+import net.fantik.lostdreams.world.dimension.SkyBlockIslandGenerator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
@@ -30,7 +31,8 @@ public class SkyBlockFloatingIslandsFeature extends Feature<NoneFeatureConfigura
         BlockPos origin = context.origin();
         RandomSource random = context.random();
 
-        BlockPos base = new BlockPos(origin.getX(), origin.getY(), origin.getZ());
+        if (SkyBlockIslandGenerator.nearStarterSite(origin)) return false;
+        BlockPos base = origin;
         if (!level.getBlockState(base).isAir()) return false;
 
         IslandType type;
@@ -46,12 +48,12 @@ public class SkyBlockFloatingIslandsFeature extends Feature<NoneFeatureConfigura
         }
 
         switch (type) {
-            case DESERT     -> generateDesertIsland(level, base, random);
+            case DESERT     -> generateDesertIsland(level, base, random, false);
             case OCEAN      -> generateOceanIsland(level, base, random);
             case LAVA       -> generateLavaIsland(level, base, random);
             case MINING     -> generateMiningIsland(level, base, random);
             case OBLIVION   -> generateOblivionIsland(level, base, random);
-            case RED_DESERT -> generateRedDesertIsland(level, base, random);
+            case RED_DESERT -> generateDesertIsland(level, base, random, true);
             case FOREST     -> generateForestIsland(level, base, random);
             case BRICK      -> generateBrickIsland(level, base, random);
             case MUSHROOM   -> generateMushroomIsland(level, base, random);
@@ -60,118 +62,51 @@ public class SkyBlockFloatingIslandsFeature extends Feature<NoneFeatureConfigura
         return true;
     }
 
-    private void generateDesertIsland(WorldGenLevel level, BlockPos base, RandomSource random) {
+    private void generateDesertIsland(WorldGenLevel level, BlockPos base, RandomSource random, boolean red) {
         int rX = 4 + random.nextInt(8);
         int rZ = 4 + random.nextInt(8);
-
+        BlockState sand = (red ? Blocks.RED_SAND : Blocks.SAND).defaultBlockState();
+        BlockState sandstone = (red ? Blocks.RED_SANDSTONE : Blocks.SANDSTONE).defaultBlockState();
         int surfaceY = IslandShapeUtil.buildIsland(level, base, rX, rZ, random,
-                Blocks.SANDSTONE.defaultBlockState(),
-                Blocks.SANDSTONE.defaultBlockState(),
-                Blocks.STONE.defaultBlockState());
-
+                sandstone, sandstone, Blocks.STONE.defaultBlockState());
         BlockPos surface = base.above(surfaceY);
 
+        // Песок заменяет верхний слой, а не добавляет ступень над центром.
         for (int x = -rX; x <= rX; x++) {
             for (int z = -rZ; z <= rZ; z++) {
-                BlockPos sandPos = surface.offset(x, 1, z);
-                BlockPos belowSand = surface.offset(x, 0, z);
-                if (level.getBlockState(sandPos).isAir() &&
-                        level.getBlockState(belowSand).is(Blocks.SANDSTONE)) {
-                    double dist = (double)(x*x)/(rX*rX) + (double)(z*z)/(rZ*rZ);
-                    if (dist < 0.7) {
-                        level.setBlock(sandPos, Blocks.SAND.defaultBlockState(), 2);
-                    }
-                }
+                double dist = (double) (x * x) / (rX * rX) + (double) (z * z) / (rZ * rZ);
+                if (dist >= 0.7) continue;
+                BlockPos pos = surface.offset(x, 0, z);
+                if (level.getBlockState(pos).is(sandstone.getBlock())) level.setBlock(pos, sand, 2);
             }
         }
 
         int cactusCount = 2 + random.nextInt(5);
         for (int i = 0; i < cactusCount; i++) {
-            int cx = random.nextInt(Math.max(1, rX - 2) * 2) - (rX - 2);
-            int cz = random.nextInt(Math.max(1, rZ - 2) * 2) - (rZ - 2);
-            BlockPos cpos = findSurface(level, surface.offset(cx, 3, cz));
-            if (cpos == null) continue;
-            BlockState below = level.getBlockState(cpos.below());
-            if (!below.is(Blocks.SAND) && !below.is(Blocks.SANDSTONE)) continue;
+            BlockPos pos = desertPlantPosition(surface, rX, rZ, random);
+            if (!level.getBlockState(pos.below()).is(sand.getBlock())) continue;
             int height = 1 + random.nextInt(3);
-            boolean canPlace = true;
+            BlockState cactus = Blocks.CACTUS.defaultBlockState();
             for (int h = 0; h < height; h++) {
-                if (!level.getBlockState(cpos.above(h)).isAir()) { canPlace = false; break; }
-            }
-            if (canPlace) {
-                for (int h = 0; h < height; h++) {
-                    level.setBlock(cpos.above(h), Blocks.CACTUS.defaultBlockState(), 2);
-                }
+                BlockPos part = pos.above(h);
+                if (!level.isEmptyBlock(part) || !cactus.canSurvive(level, part)) break;
+                level.setBlock(part, cactus, 2);
             }
         }
 
         int bushCount = 2 + random.nextInt(4);
         for (int i = 0; i < bushCount; i++) {
-            int bx = random.nextInt(Math.max(1, rX - 2) * 2) - (rX - 2);
-            int bz = random.nextInt(Math.max(1, rZ - 2) * 2) - (rZ - 2);
-            BlockPos bpos = findSurface(level, surface.offset(bx, 3, bz));
-            if (bpos == null) continue;
-            if (level.getBlockState(bpos.below()).is(Blocks.SAND)) {
-                level.setBlock(bpos, Blocks.DEAD_BUSH.defaultBlockState(), 2);
+            BlockPos pos = desertPlantPosition(surface, rX, rZ, random);
+            if (level.isEmptyBlock(pos) && level.getBlockState(pos.below()).is(sand.getBlock())) {
+                level.setBlock(pos, Blocks.DEAD_BUSH.defaultBlockState(), 2);
             }
         }
     }
 
-    private void generateRedDesertIsland(WorldGenLevel level, BlockPos base, RandomSource random) {
-        int rX = 4 + random.nextInt(8);
-        int rZ = 4 + random.nextInt(8);
-
-        int surfaceY = IslandShapeUtil.buildIsland(level, base, rX, rZ, random,
-                Blocks.RED_SANDSTONE.defaultBlockState(),
-                Blocks.RED_SANDSTONE.defaultBlockState(),
-                Blocks.STONE.defaultBlockState());
-
-        BlockPos surface = base.above(surfaceY);
-
-        for (int x = -rX; x <= rX; x++) {
-            for (int z = -rZ; z <= rZ; z++) {
-                BlockPos sandPos = surface.offset(x, 1, z);
-                BlockPos belowSand = surface.offset(x, 0, z);
-                if (level.getBlockState(sandPos).isAir() &&
-                        level.getBlockState(belowSand).is(Blocks.RED_SANDSTONE)) {
-                    double dist = (double)(x*x)/(rX*rX) + (double)(z*z)/(rZ*rZ);
-                    if (dist < 0.7) {
-                        level.setBlock(sandPos, Blocks.RED_SAND.defaultBlockState(), 2);
-                    }
-                }
-            }
-        }
-
-        int cactusCount = 2 + random.nextInt(5);
-        for (int i = 0; i < cactusCount; i++) {
-            int cx = random.nextInt(Math.max(1, rX - 2) * 2) - (rX - 2);
-            int cz = random.nextInt(Math.max(1, rZ - 2) * 2) - (rZ - 2);
-            BlockPos cpos = findSurface(level, surface.offset(cx, 3, cz));
-            if (cpos == null) continue;
-            BlockState below = level.getBlockState(cpos.below());
-            if (!below.is(Blocks.RED_SAND) && !below.is(Blocks.RED_SANDSTONE)) continue;
-            int height = 1 + random.nextInt(3);
-            boolean canPlace = true;
-            for (int h = 0; h < height; h++) {
-                if (!level.getBlockState(cpos.above(h)).isAir()) { canPlace = false; break; }
-            }
-            if (canPlace) {
-                for (int h = 0; h < height; h++) {
-                    level.setBlock(cpos.above(h), Blocks.CACTUS.defaultBlockState(), 2);
-                }
-            }
-        }
-
-        int bushCount = 2 + random.nextInt(4);
-        for (int i = 0; i < bushCount; i++) {
-            int bx = random.nextInt(Math.max(1, rX - 2) * 2) - (rX - 2);
-            int bz = random.nextInt(Math.max(1, rZ - 2) * 2) - (rZ - 2);
-            BlockPos bpos = findSurface(level, surface.offset(bx, 3, bz));
-            if (bpos == null) continue;
-            if (level.getBlockState(bpos.below()).is(Blocks.RED_SAND)) {
-                level.setBlock(bpos, Blocks.DEAD_BUSH.defaultBlockState(), 2);
-            }
-        }
+    private static BlockPos desertPlantPosition(BlockPos surface, int rX, int rZ, RandomSource random) {
+        int x = random.nextInt(2 * rX - 3) - (rX - 2);
+        int z = random.nextInt(2 * rZ - 3) - (rZ - 2);
+        return surface.offset(x, 1, z);
     }
 
     private void generateForestIsland(WorldGenLevel level, BlockPos base, RandomSource random) {
@@ -188,8 +123,8 @@ public class SkyBlockFloatingIslandsFeature extends Feature<NoneFeatureConfigura
         int treeCount = 2 + random.nextInt(4);
         int[][] offsets = {{0, 0}, {-3, 2}, {3, -2}, {2, 3}, {-2, -3}, {0, 4}, {4, 0}};
         for (int i = 0; i < treeCount && i < offsets.length; i++) {
-            BlockPos treePos = findSurface(level, surface.offset(offsets[i][0], 3, offsets[i][1]));
-            if (treePos == null) continue;
+            BlockPos treePos = surface.offset(offsets[i][0], 1, offsets[i][1]);
+            if (!level.getBlockState(treePos.below()).is(Blocks.GRASS_BLOCK) || !level.isEmptyBlock(treePos)) continue;
             if (random.nextBoolean()) {
                 buildOakTree(level, treePos, random);
             } else {
@@ -201,8 +136,8 @@ public class SkyBlockFloatingIslandsFeature extends Feature<NoneFeatureConfigura
         for (int i = 0; i < grassCount; i++) {
             int gx = random.nextInt(rX * 2) - rX;
             int gz = random.nextInt(rZ * 2) - rZ;
-            BlockPos gpos = findSurface(level, surface.offset(gx, 3, gz));
-            if (gpos == null) continue;
+            BlockPos gpos = surface.offset(gx, 1, gz);
+            if (!level.isEmptyBlock(gpos)) continue;
             if (level.getBlockState(gpos.below()).is(Blocks.GRASS_BLOCK)) {
                 level.setBlock(gpos, Blocks.SHORT_GRASS.defaultBlockState(), 2);
             }
@@ -219,7 +154,7 @@ public class SkyBlockFloatingIslandsFeature extends Feature<NoneFeatureConfigura
                 Blocks.STONE.defaultBlockState());
 
         BlockPos surface = base.above(surfaceY);
-        buildMudHouse(level, surface.offset(-2, 1, -2), random);
+        buildMudHouse(level, surface.offset(-2, 1, -2));
     }
 
     private void generateMushroomIsland(WorldGenLevel level, BlockPos base, RandomSource random) {
@@ -237,8 +172,8 @@ public class SkyBlockFloatingIslandsFeature extends Feature<NoneFeatureConfigura
         for (int i = 0; i < mushroomCount; i++) {
             int mx = random.nextInt(rX * 2) - rX;
             int mz = random.nextInt(rZ * 2) - rZ;
-            BlockPos mpos = findSurface(level, surface.offset(mx, 3, mz));
-            if (mpos == null) continue;
+            BlockPos mpos = surface.offset(mx, 1, mz);
+            if ((mx == 0 && mz == 0) || !level.isEmptyBlock(mpos)) continue;
             if (level.getBlockState(mpos.below()).is(Blocks.MYCELIUM)) {
                 level.setBlock(mpos, random.nextBoolean() ?
                         Blocks.RED_MUSHROOM.defaultBlockState() :
@@ -247,10 +182,7 @@ public class SkyBlockFloatingIslandsFeature extends Feature<NoneFeatureConfigura
         }
 
         // Большой гриб — всегда в центре
-        BlockPos centerSurface = findSurface(level, surface.above(3));
-        if (centerSurface != null) {
-            buildHugeMushroom(level, centerSurface, random);
-        }
+        buildHugeMushroom(level, surface.above(), random);
     }
 
     private void generateOceanIsland(WorldGenLevel level, BlockPos base, RandomSource random) {
@@ -270,17 +202,18 @@ public class SkyBlockFloatingIslandsFeature extends Feature<NoneFeatureConfigura
             for (int z = -(rZ - 2); z <= rZ - 2; z++) {
                 double center = (double)(x*x)/((rX-2)*(rX-2)) + (double)(z*z)/((rZ-2)*(rZ-2));
                 if (center > 0.55) continue;
-                // Заполняем несколько слоёв водой
+                // Толщина меняется от столбца к столбцу. Оставляем дно и боковые стенки.
+                BlockPos bottom = null;
                 for (int wy = 0; wy >= -waterDepth; wy--) {
-                    BlockPos wpos = surface.offset(x, wy, z);
-                    if (level.getBlockState(wpos).is(Blocks.STONE)) {
-                        level.setBlock(wpos, Blocks.WATER.defaultBlockState(), 2);
-                    }
+                    BlockPos pos = surface.offset(x, wy, z);
+                    if (!level.getBlockState(pos).is(Blocks.STONE) || level.isEmptyBlock(pos.below())
+                            || level.isEmptyBlock(pos.north()) || level.isEmptyBlock(pos.south())
+                            || level.isEmptyBlock(pos.east()) || level.isEmptyBlock(pos.west())) break;
+                    level.setBlock(pos, Blocks.WATER.defaultBlockState(), 2);
+                    bottom = pos;
                 }
-                // Водоросли на дне
-                BlockPos spos = surface.offset(x, -waterDepth - 1, z);
-                if (random.nextFloat() < 0.4f && level.getBlockState(spos).is(Blocks.STONE)) {
-                    level.setBlock(spos, Blocks.SEAGRASS.defaultBlockState(), 2);
+                if (random.nextFloat() < 0.4f && bottom != null && bottom.getY() < surface.getY()) {
+                    level.setBlock(bottom, Blocks.SEAGRASS.defaultBlockState(), 2);
                 }
             }
         }
@@ -387,8 +320,8 @@ public class SkyBlockFloatingIslandsFeature extends Feature<NoneFeatureConfigura
         int treeCount = 1 + random.nextInt(3);
         int[][] offsets = {{0, 0}, {-3, 2}, {3, -2}, {2, 3}, {-2, -3}};
         for (int i = 0; i < treeCount && i < offsets.length; i++) {
-            BlockPos treePos = findSurface(level, surface.offset(offsets[i][0], 3, offsets[i][1]));
-            if (treePos != null) {
+            BlockPos treePos = surface.offset(offsets[i][0], 1, offsets[i][1]);
+            if (level.getBlockState(treePos.below()).is(knowledgeBlock.getBlock()) && level.isEmptyBlock(treePos)) {
                 buildDuskwillowTree(level, treePos, random);
             }
         }
@@ -397,24 +330,6 @@ public class SkyBlockFloatingIslandsFeature extends Feature<NoneFeatureConfigura
     // -----------------------------------------------------------------------
     // Вспомогательные методы
     // -----------------------------------------------------------------------
-    private BlockPos findSurface(WorldGenLevel level, BlockPos startAbove) {
-        BlockPos pos = startAbove;
-        for (int i = 0; i < 10; i++) {
-            if (!level.getBlockState(pos).isAir()) {
-                return pos.above();
-            }
-            pos = pos.below();
-        }
-        pos = startAbove;
-        for (int i = 0; i < 10; i++) {
-            if (level.getBlockState(pos).isAir() && !level.getBlockState(pos.below()).isAir()) {
-                return pos;
-            }
-            pos = pos.above();
-        }
-        return null;
-    }
-
     private void buildOakTree(WorldGenLevel level, BlockPos treeBase, RandomSource random) {
         int trunkH = 4 + random.nextInt(2);
         for (int y = 0; y < trunkH; y++) {
@@ -475,7 +390,7 @@ public class SkyBlockFloatingIslandsFeature extends Feature<NoneFeatureConfigura
         }
     }
 
-    private void buildMudHouse(WorldGenLevel level, BlockPos base, RandomSource random) {
+    private void buildMudHouse(WorldGenLevel level, BlockPos base) {
         int w = 5, h = 4, d = 5;
         for (int x = 0; x < w; x++) {
             for (int y = 0; y < h; y++) {

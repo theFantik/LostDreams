@@ -14,6 +14,16 @@ public class ModSounds {
     public static final DeferredRegister<SoundEvent> SOUND_EVENTS =
             DeferredRegister.create(Registries.SOUND_EVENT, LostDreams.MOD_ID);
 
+    private static DeferredHolder<SoundEvent, SoundEvent> stalker(String name) {
+        return SOUND_EVENTS.register("entity.lucid_stalker." + name, SoundEvent::createVariableRangeEvent);
+    }
+
+    public static final DeferredHolder<SoundEvent, SoundEvent> STALKER_HURT = stalker("hurt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> STALKER_SPIKES = stalker("spikes");
+    public static final DeferredHolder<SoundEvent, SoundEvent> STALKER_WAVE = stalker("wave");
+    public static final DeferredHolder<SoundEvent, SoundEvent> STALKER_IMPACT = stalker("impact");
+    public static final DeferredHolder<SoundEvent, SoundEvent> STALKER_DEATH = stalker("death");
+
     // ===== Звуки моба =====
     public static final DeferredHolder<SoundEvent, SoundEvent> NULL_BUG_AMBIENT =
             SOUND_EVENTS.register("entity.null_bug.ambient",

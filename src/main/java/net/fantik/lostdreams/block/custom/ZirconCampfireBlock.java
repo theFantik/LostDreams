@@ -33,7 +33,7 @@ import java.util.Optional;
 
 public class ZirconCampfireBlock extends CampfireBlock {
 
-    public static final MapCodec<ZirconCampfireBlock> CODEC =
+    public static final MapCodec<CampfireBlock> CODEC =
             simpleCodec(props -> new ZirconCampfireBlock(true, 3, props));
 
     private static final double REPEL_RADIUS = 8.0;
@@ -46,7 +46,7 @@ public class ZirconCampfireBlock extends CampfireBlock {
 
     @Override
     public MapCodec<CampfireBlock> codec() {
-        return (MapCodec<CampfireBlock>)(MapCodec<?>) CODEC;
+        return CODEC;
     }
 
     // -----------------------------------------------------------------------

@@ -13,9 +13,11 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.event.level.LevelEvent;
+import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-import java.util.*;
+import java.util.Random;
 
 @EventBusSubscriber(modid = LostDreams.MOD_ID, value = Dist.CLIENT)
 public class SurrealAsteroidsSkyRenderer {
@@ -26,19 +28,85 @@ public class SurrealAsteroidsSkyRenderer {
     private static boolean starsBuilt = false;
 
     private static final Random RANDOM = new Random();
-    private static final List<ShootingStar> shootingStars = new ArrayList<>();
-    private static final int MAX_SHOOTING_STARS = 5;
+    private static final int FLIGHT_TICKS = 26;
+    private static VertexBuffer shootingStarBuffer;
+    private static ShootingStar shootingStar;
+    private static long nextStarTick = -1;
 
-    private static class ShootingStar {
-        Vector3f pos;
-        Vector3f dir;
-        float life;
+    // Сохраняем ориентацию неба в момент появления. При повороте камеры след не движется за игроком.
+    private record ShootingStar(long born, Matrix4f skyFromView, float x, float y,
+                                float dx, float dy, float angle, float scale) {}
 
-        ShootingStar(Vector3f pos, Vector3f dir) {
-            this.pos = pos;
-            this.dir = dir;
-            this.life = 1f;
+    @SubscribeEvent
+    public static void onUnload(LevelEvent.Unload event) {
+        if (!event.getLevel().isClientSide()) return;
+        shootingStar = null;
+        nextStarTick = -1;
+    }
+
+    private static ShootingStar newStar(RenderLevelStageEvent event, long time) {
+        // Начало и конец пути внутри поля зрения при текущем FOV и соотношении сторон.
+        float halfWidth = 80f / event.getProjectionMatrix().m00();
+        float halfHeight = 80f / event.getProjectionMatrix().m11();
+        float side = RANDOM.nextBoolean() ? 1f : -1f;
+        float x = side * (0.35f + RANDOM.nextFloat() * 0.40f) * halfWidth;
+        float y = (0.45f + RANDOM.nextFloat() * 0.35f) * halfHeight;
+        float dx = -side * (0.50f + RANDOM.nextFloat() * 0.45f) * halfWidth;
+        float dy = -(0.65f + RANDOM.nextFloat() * 0.50f) * halfHeight;
+        return new ShootingStar(time, new Matrix4f(event.getModelViewMatrix()).invert(),
+                x, y, dx, dy, (float) Math.atan2(dy, dx), halfHeight / 56f);
+    }
+
+    // Локальная ось X направлена по полёту. Полупрозрачный хвост сужается позади звезды.
+    private static void addTrail(BufferBuilder buf, float length, float width, float alpha) {
+        buf.addVertex(-length, 0f, 0f).setColor(0.3f, 0.6f, 1f, 0f);
+        buf.addVertex(0f, width, 0f).setColor(0.8f, 0.94f, 1f, alpha);
+        buf.addVertex(0f, -width, 0f).setColor(0.8f, 0.94f, 1f, alpha);
+    }
+
+    private static void buildShootingStar() {
+        shootingStarBuffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
+        BufferBuilder buf = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES,
+                DefaultVertexFormat.POSITION_COLOR);
+        addTrail(buf, 24f, 0.65f, 0.32f);
+        addTrail(buf, 20f, 0.20f, 1f);
+        for (int i = 0; i < 12; i++) {
+            double angle = Math.TAU * i / 12;
+            double next = Math.TAU * (i + 1) / 12;
+            buf.addVertex(0f, 0f, 0f).setColor(1f, 1f, 1f, 1f);
+            buf.addVertex((float) Math.cos(angle), (float) Math.sin(angle), 0f).setColor(0.6f, 0.85f, 1f, 0f);
+            buf.addVertex((float) Math.cos(next), (float) Math.sin(next), 0f).setColor(0.6f, 0.85f, 1f, 0f);
         }
+        shootingStarBuffer.bind();
+        shootingStarBuffer.upload(buf.buildOrThrow());
+        VertexBuffer.unbind();
+    }
+
+    private static void renderShootingStar(RenderLevelStageEvent event, ShaderInstance shader, long time, float pt) {
+        if (nextStarTick < 0) nextStarTick = time + 15;
+        if (time >= nextStarTick) {
+            shootingStar = newStar(event, time);
+            nextStarTick = time + 60 + RANDOM.nextInt(61);
+        }
+        ShootingStar star = shootingStar;
+        if (star == null) return;
+        float progress = (time - star.born() + pt) / FLIGHT_TICKS;
+        if (progress >= 1f) {
+            shootingStar = null;
+            return;
+        }
+
+        float alpha = Math.min(1f, Math.min(progress * 8f, (1f - progress) * 4f));
+        Matrix4f pose = new Matrix4f(event.getModelViewMatrix()).mul(star.skyFromView())
+                .translate(star.x() + progress * star.dx(), star.y() + progress * star.dy(), -80f)
+                .rotateZ(star.angle()).scale(star.scale());
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.setShaderColor(1f, 1f, 1f, alpha);
+        shootingStarBuffer.bind();
+        shootingStarBuffer.drawWithShader(pose, event.getProjectionMatrix(), shader);
+        VertexBuffer.unbind();
+        RenderSystem.disableBlend();
     }
 
     private static final float[][] STAR_COLORS = {
@@ -109,6 +177,7 @@ public class SurrealAsteroidsSkyRenderer {
     private static void buildStars() {
         if (starsBuilt) return;
         starsBuilt = true;
+        buildShootingStar();
 
         // Верхняя полусфера — все слои в одном буфере
         starBufferTop = new VertexBuffer(VertexBuffer.Usage.STATIC);
@@ -133,18 +202,6 @@ public class SurrealAsteroidsSkyRenderer {
         VertexBuffer.unbind();
     }
 
-    private static void spawnShootingStar() {
-        if (shootingStars.size() >= MAX_SHOOTING_STARS) return;
-        if (RANDOM.nextFloat() < 0.002f) {
-            shootingStars.add(new ShootingStar(
-                    new Vector3f(RANDOM.nextFloat() * 200 - 100,
-                            RANDOM.nextFloat() * 100,
-                            RANDOM.nextFloat() * 200 - 100),
-                    new Vector3f(0.2f, -1f, 0.2f).normalize()
-            ));
-        }
-    }
-
     @SubscribeEvent
     public static void render(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_SKY) return;
@@ -158,7 +215,6 @@ public class SurrealAsteroidsSkyRenderer {
         if (shader == null) return;
 
         buildStars();
-        spawnShootingStar();
 
         float pt = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         float skyAngle = level.getTimeOfDay(pt);
@@ -198,29 +254,7 @@ public class SurrealAsteroidsSkyRenderer {
         VertexBuffer.unbind();
         ps.popPose();
 
-        // Падающие звёзды — динамический буфер только если есть звёзды
-        if (!shootingStars.isEmpty()) {
-            ps.pushPose();
-            ps.mulPose(com.mojang.math.Axis.XP.rotationDegrees(cam.getXRot()));
-            ps.mulPose(com.mojang.math.Axis.YP.rotationDegrees(cam.getYRot() + 180));
-
-            BufferBuilder shootBuf = Tesselator.getInstance().begin(
-                    VertexFormat.Mode.LINES, DefaultVertexFormat.POSITION_COLOR);
-
-            Iterator<ShootingStar> it = shootingStars.iterator();
-            while (it.hasNext()) {
-                ShootingStar s = it.next();
-                Vector3f end = new Vector3f(s.pos).add(new Vector3f(s.dir).mul(8));
-                shootBuf.addVertex(s.pos.x, s.pos.y, s.pos.z).setColor(1f, 1f, 1f, s.life);
-                shootBuf.addVertex(end.x, end.y, end.z).setColor(1f, 1f, 1f, 0f);
-                s.pos.add(new Vector3f(s.dir).mul(2));
-                s.life -= 0.025f;
-                if (s.life <= 0) it.remove();
-            }
-
-            BufferUploader.drawWithShader(shootBuf.buildOrThrow());
-            ps.popPose();
-        }
+        renderShootingStar(event, shader, time, pt);
 
         RenderSystem.setShaderColor(1, 1, 1, 1);
         RenderSystem.enableCull();

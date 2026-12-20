@@ -7,6 +7,7 @@ import net.fantik.lostdreams.particle.ModParticles;
 import net.fantik.lostdreams.sound.ModSounds;
 import net.fantik.lostdreams.world.tree.DuskwillowTreeGrower;
 import net.minecraft.client.renderer.Sheets;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.BlockItem;
@@ -65,6 +66,12 @@ public class ModBlocks {
     // -----------------------------------------------------------------------
     // Null Zone блоки
     // -----------------------------------------------------------------------
+    public static final DeferredBlock<LucidAltarBlock> LUCID_ALTAR = registerBlock("lucid_altar",
+            () -> new LucidAltarBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.REINFORCED_DEEPSLATE)
+                    .noOcclusion().lightLevel(state -> 15).strength(-1, 3600000)));
+    public static final DeferredBlock<Block> EMBER_RUNE = registerBlock("ember_rune",
+            () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.POLISHED_BLACKSTONE).lightLevel(state -> 14)));
+
     public static final DeferredBlock<Block> FEATHER_BLOCK = registerBlock("feather_block",
             () -> new Block(BlockBehaviour.Properties.of()
                     .strength(4f).sound(SoundType.WOOL).destroyTime(0.5f)
@@ -357,6 +364,17 @@ public class ModBlocks {
     public static final DeferredBlock<Block> CHESS_GRAY_PART = registerBlock("chess_gray_part", () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.STONE)));
     public static final DeferredBlock<Block> CHESS_LIGHTGRAY_PART = registerBlock("chess_lightgray_part", () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.STONE)));
 
+
+    public static final DeferredBlock<FenceBlock> CHESS_GRAY_FENCE = registerBlock("chess_gray_fence",
+            () -> new FenceBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.STONE)));
+
+    public static final DeferredBlock<TorchBlock> STURDY_TORCH = BLOCKS.register("sturdy_torch",
+            () -> new TorchBlock(ParticleTypes.FLAME, BlockBehaviour.Properties.ofFullCopy(Blocks.TORCH)
+                    .strength(0.8f, 6.0f).lightLevel(state -> 15)));
+
+    public static final DeferredBlock<WallTorchBlock> STURDY_WALL_TORCH = BLOCKS.register("sturdy_wall_torch",
+            () -> new WallTorchBlock(ParticleTypes.FLAME, BlockBehaviour.Properties.ofFullCopy(Blocks.WALL_TORCH)
+                    .strength(0.8f, 6.0f).lightLevel(state -> 15).lootFrom(STURDY_TORCH)));
 
     public static final DeferredBlock<TestPortalBlock> TEST_PORTAL =
             registerBlock("test_portal",

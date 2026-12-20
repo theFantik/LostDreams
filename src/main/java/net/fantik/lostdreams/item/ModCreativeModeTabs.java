@@ -22,8 +22,10 @@ public class ModCreativeModeTabs {
                     .displayItems((itemDisplayParameters, output) -> {
                         output.accept(ModItems.PILLOW);
                         output.accept(ModItems.NULL_PILLOW);
+                        output.accept(ModItems.STRANGE_PILLOW);
                         output.accept(ModItems.DREAM_CATCHER);
                         output.accept(ModItems.LUCID_CATCHER);
+                        output.accept(ModItems.FIRE_VORTEX);
                         output.accept(ModItems.NULL_BERRY);
                         output.accept(ModItems.NULL_SEED);
                         output.accept(ModItems.ZIRCON);
@@ -35,10 +37,13 @@ public class ModCreativeModeTabs {
                     .withTabsBefore(ResourceLocation.fromNamespaceAndPath(LostDreams.MOD_ID, "dream_items_tab"))
                     .title(Component.translatable("creativetab.lostdreams.dream_blocks"))
                     .displayItems((itemDisplayParameters, output) -> {
+                        output.accept(ModBlocks.LUCID_ALTAR);
+                        output.accept(ModBlocks.EMBER_RUNE);
                         output.accept(ModBlocks.FEATHER_BLOCK);
                         output.accept(ModBlocks.NULL_GROUND);
                         output.accept(ModBlocks.NULL_BLOSSOM);
                         output.accept(ModBlocks.NULL_GRASS);
+                        output.accept(ModBlocks.NULL_BERRY_BUSH);
                         output.accept(ModBlocks.NULL_BRICKS);
                         output.accept(ModBlocks.NULL_CRACKED_BRICKS);
                         output.accept(ModBlocks.NULL_STONE);
@@ -62,8 +67,6 @@ public class ModCreativeModeTabs {
                         output.accept(ModBlocks.STRIPPED_NULL_LOG);
                         output.accept(ModBlocks.NULL_LOG);
                         output.accept(ModBlocks.STRIPPED_NULL_WOOD);
-                        output.accept(ModBlocks.NULL_WOOD);
-                        output.accept(ModBlocks.NULL_PRESSURE_PLATE);
                         output.accept(ModBlocks.PINK_KNOWLEDGE_BLOCK);
                         output.accept(ModBlocks.BLUE_KNOWLEDGE_BLOCK);
                         output.accept(ModBlocks.GREEN_KNOWLEDGE_BLOCK);
@@ -95,6 +98,14 @@ public class ModCreativeModeTabs {
                         output.accept(ModBlocks.SURREAL_YELLOW_RANDOMITE_ORE);
                         output.accept(ModBlocks.SURREAL_GREEN_RANDOMITE_ORE);
                         output.accept(ModBlocks.SURREAL_PURPLE_RANDOMITE_ORE);
+                        output.accept(ModBlocks.CHESS_WHITE_PART);
+                        output.accept(ModBlocks.CHESS_LIGHTGRAY_PART);
+                        output.accept(ModBlocks.CHESS_GRAY_PART);
+                        output.accept(ModBlocks.CHESS_BLACK_PART);
+                        output.accept(ModBlocks.CHESS_GRAY_FENCE);
+                        output.accept(ModItems.STURDY_TORCH_ITEM);
+                        output.accept(ModBlocks.NULL_ZONE_PORTAL);
+                        output.accept(ModBlocks.TEST_PORTAL);
                         output.accept(ModBlocks.DREAM_GENERATOR);
                         output.accept(ModBlocks.DREAM_ADVANCED_GENERATOR);
                         output.accept(ModBlocks.DREAM_ELITE_GENERATOR);
@@ -109,6 +120,7 @@ public class ModCreativeModeTabs {
                         output.accept(ModItems.NULL_BUG_SPAWN_EGG);
                         output.accept(ModItems.LUCID_ESSENCE);
                         output.accept(ModItems.LUCID_WASTE_SPAWN_EGG);
+                        output.accept(ModItems.LUCID_STALKER_SPAWN_EGG);
                         output.accept(ModItems.METEOR_SPAWN_EGG);
                         output.accept(ModItems.METEOR_WATCHER_SPAWN_EGG);
                         output.accept(ModItems.METEOR_CORE);

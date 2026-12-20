@@ -2,6 +2,7 @@ package net.fantik.lostdreams.entity;
 
 import net.fantik.lostdreams.sound.ModSounds;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -20,10 +21,42 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.phys.Vec3;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.animation.AnimatableManager;
+import software.bernie.geckolib.animation.AnimationController;
+import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.EnumSet;
 
-public class LucidWasteEntity extends PathfinderMob {
+public class LucidWasteEntity extends PathfinderMob implements GeoEntity {
+    private static final RawAnimation FLIGHT = RawAnimation.begin().thenLoop("animation.lucid_waste.flight");
+    private static final RawAnimation ORBIT = RawAnimation.begin().thenLoop("animation.lucid_waste.orbit");
+    private final AnimatableInstanceCache animationCache = GeckoLibUtil.createInstanceCache(this);
+    private float previousRise;
+    private float rise;
+    private float previousFlightYaw;
+    private float flightYaw;
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return animationCache;
+    }
+
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+        controllers.add(new AnimationController<>(this, "flight", 0, state -> state.setAndContinue(FLIGHT)));
+        controllers.add(new AnimationController<>(this, "stones", 0, state -> state.setAndContinue(ORBIT)));
+    }
+
+    public float getFlightYaw(float partialTick) {
+        return Mth.rotLerp(partialTick, previousFlightYaw, flightYaw);
+    }
+
+    public float getRise(float partialTick) {
+        return Mth.lerp(partialTick, previousRise, rise);
+    }
 
     public LucidWasteEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
@@ -66,16 +99,14 @@ public class LucidWasteEntity extends PathfinderMob {
         super.tick();
         this.setNoGravity(true);
 
-        if (this.level().isClientSide && this.level().getGameTime() % 3 == 0) {
-            this.level().addParticle(
-                    new net.minecraft.core.particles.DustParticleOptions(
-                            new org.joml.Vector3f(0.96f, 0.87f, 0.70f), 1.0f
-                    ),
-                    this.getX() + (random.nextDouble() - 0.5) * 0.5,
-                    this.getY() + random.nextDouble() * 0.5,
-                    this.getZ() + (random.nextDouble() - 0.5) * 0.5,
-                    0, 0.02, 0
-            );
+        if (level().isClientSide) {
+            // Ease abrupt changes of heading without changing server-side navigation.
+            previousFlightYaw = tickCount == 1 ? yBodyRot : flightYaw;
+            flightYaw = Mth.rotLerp(0.23F, previousFlightYaw, yBodyRot);
+
+            // Vertical motion is absent from the vanilla horizontal stride animation.
+            previousRise = rise;
+            rise = Mth.lerp(0.25F, rise, Mth.clamp((float) (getY() - yo) * 4.0F, -1.0F, 1.0F));
         }
     }
 

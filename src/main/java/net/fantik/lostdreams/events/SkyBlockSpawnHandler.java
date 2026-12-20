@@ -1,13 +1,14 @@
 package net.fantik.lostdreams.events;
 
 import net.fantik.lostdreams.LostDreams;
+import net.fantik.lostdreams.entity.ModEntities;
 import net.fantik.lostdreams.world.dimension.SkyBlockDimension;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.SpawnPlacementTypes;
-import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent;
@@ -17,35 +18,38 @@ public class SkyBlockSpawnHandler {
 
     @SubscribeEvent
     public static void registerSpawnPlacements(RegisterSpawnPlacementsEvent event) {
-        event.register(EntityType.SHEEP, SpawnPlacementTypes.ON_GROUND,
-                net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                (entityType, level, spawnType, pos, random) ->
-                        canSpawnPeaceful(level, pos),
-                RegisterSpawnPlacementsEvent.Operation.REPLACE);
+        // Add the island rule without replacing vanilla or other mods' predicates.
+        registerAnimal(event, EntityType.SHEEP);
+        registerAnimal(event, EntityType.COW);
+        registerAnimal(event, EntityType.CHICKEN);
 
-        event.register(EntityType.COW, SpawnPlacementTypes.ON_GROUND,
-                net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                (entityType, level, spawnType, pos, random) ->
-                        canSpawnPeaceful(level, pos),
-                RegisterSpawnPlacementsEvent.Operation.REPLACE);
+        event.register(ModEntities.NULL_BUG.get(), SpawnPlacementTypes.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                (type, level, reason, pos, random) -> level.getBlockState(pos.below()).isSolid(),
+                RegisterSpawnPlacementsEvent.Operation.OR);
+        registerFlying(event, ModEntities.LUCID_WASTE.get());
+        registerFlying(event, ModEntities.METEOR.get());
+        registerFlying(event, ModEntities.METEOR_WATCHER.get());
+    }
 
-        event.register(EntityType.CHICKEN, SpawnPlacementTypes.ON_GROUND,
-                net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                (entityType, level, spawnType, pos, random) ->
-                        canSpawnPeaceful(level, pos),
-                RegisterSpawnPlacementsEvent.Operation.REPLACE);
+    private static <T extends Mob> void registerAnimal(
+            RegisterSpawnPlacementsEvent event, EntityType<T> type) {
+        event.register(type, (entityType, level, reason, pos, random) -> canSpawnPeaceful(level, pos));
+        event.register(type, (entityType, level, reason, pos, random) ->
+                !SkyBlockDimension.isSkyBlock(level.getLevel()) || canSpawnPeaceful(level, pos),
+                RegisterSpawnPlacementsEvent.Operation.AND);
     }
 
     private static boolean canSpawnPeaceful(ServerLevelAccessor level, BlockPos pos) {
-        if (level instanceof net.minecraft.server.level.ServerLevel serverLevel) {
-            if (!SkyBlockDimension.isSkyBlock(serverLevel)) return false;
-        }
+        return SkyBlockDimension.isSkyBlock(level.getLevel())
+                && level.dayTime() % 24000 < 12000
+                && !level.getBlockState(pos.below()).isAir();
+    }
 
-        // Блок под ногами должен быть твёрдым
-        if (level.getBlockState(pos.below()).isAir()) return false;
-
-        // Только днём
-        long time = level.dayTime() % 24000;
-        return time < 12000;
+    private static <T extends Mob> void registerFlying(
+            RegisterSpawnPlacementsEvent event, EntityType<T> type) {
+        event.register(type, SpawnPlacementTypes.NO_RESTRICTIONS, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                (entityType, level, reason, pos, random) -> level.isEmptyBlock(pos),
+                RegisterSpawnPlacementsEvent.Operation.OR);
     }
 }

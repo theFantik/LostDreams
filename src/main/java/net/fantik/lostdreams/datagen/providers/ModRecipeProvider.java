@@ -21,6 +21,29 @@ public class ModRecipeProvider extends RecipeProvider implements IConditionBuild
 
     @Override
     protected void buildRecipes(RecipeOutput output) {
+        ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, ModBlocks.CHESS_GRAY_FENCE.get(), 3)
+                .pattern("#I#").pattern("#I#")
+                .define('#', ModBlocks.CHESS_GRAY_PART)
+                .define('I', Items.IRON_NUGGET)
+                .unlockedBy("has_gray_part", has(ModBlocks.CHESS_GRAY_PART))
+                .save(output);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, ModItems.STURDY_TORCH_ITEM.get(), 4)
+                .pattern(" T ").pattern("ISI")
+                .define('T', Items.TORCH)
+                .define('S', ModBlocks.CHESS_GRAY_PART)
+                .define('I', Items.IRON_NUGGET)
+                .unlockedBy("has_gray_part", has(ModBlocks.CHESS_GRAY_PART))
+                .save(output);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.STRANGE_PILLOW.get())
+                .pattern(" S ").pattern("KPK").pattern(" S ")
+                .define('S', ModItems.STRANGE_ESSENCE)
+                .define('K', ModTags.Items.KNOWLEDGE_BLOCKS)
+                .define('P', ModItems.NULL_PILLOW)
+                .unlockedBy("has_null_pillow", has(ModItems.NULL_PILLOW))
+                .save(output);
+
         // Планки из бревна
         ShapelessRecipeBuilder.shapeless(RecipeCategory.BUILDING_BLOCKS, ModBlocks.DUSKWILLOW_PLANKS.get(), 4)
                 .requires(ModBlocks.DUSKWILLOW_LOG.get())
