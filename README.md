@@ -71,6 +71,26 @@ Defeat the king to receive both relics.
 
 ## Development
 
+
+Lost Dreams
+=======
+
+## ${\color{cyan}In \space final \space version  \space this \space mod \space will \space add:}$
+### Tier ${\color{red}0}$ dimensions: ${\color{white}lucid}$
+- null zone dimension <- 95% done
+### Tier ${\color{green}1}$ dimensions: ${\color{orange}null}$
+- skyblock dimension <- 85% done
+- surreal asteroids dimension <- 85% done
+- Giga Apartments dimension <- 70% done
+### Tier ${\color{yellow}2}$ dimensions: ${\color{purple}(strange)}$
+- retrowave dimension <- 30% done
+- chess dimension <- 70% done
+- toys dimension <- 0% done
+### Tier ${\color{purple}3}$ dimensions: ${\color{red}nightmare}$
+- ???
+### Tier ${\color{magenta}4}$ (finale) dimensions:
+- ???
+
 Use JDK 21 and the included Gradle wrapper. On Windows replace `./gradlew` with `.\gradlew.bat`.
 
 | Command | Purpose |
