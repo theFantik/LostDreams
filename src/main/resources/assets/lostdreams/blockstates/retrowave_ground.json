@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "panel=0": {
+      "model": "lostdreams:block/retrowave_ground_0"
+    },
+    "panel=1": {
+      "model": "lostdreams:block/retrowave_ground_1"
+    },
+    "panel=2": {
+      "model": "lostdreams:block/retrowave_ground_2"
+    },
+    "panel=3": {
+      "model": "lostdreams:block/retrowave_ground_3"
+    },
+    "panel=4": {
+      "model": "lostdreams:block/retrowave_ground"
+    }
+  }
+}

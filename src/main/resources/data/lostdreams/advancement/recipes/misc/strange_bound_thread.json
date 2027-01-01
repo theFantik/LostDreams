@@ -1,0 +1,20 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_strange_sleep_paralysis_blood": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "lostdreams:strange_sleep_paralysis_blood"
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "recipes": [
+      "lostdreams:strange_bound_thread"
+    ]
+  }
+}

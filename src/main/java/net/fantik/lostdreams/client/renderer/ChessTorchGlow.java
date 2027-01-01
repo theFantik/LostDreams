@@ -35,11 +35,13 @@ public final class ChessTorchGlow {
 
     @SubscribeEvent
     public static void load(ChunkEvent.Load event) {
-        if (!(event.getLevel() instanceof Level level) || !level.isClientSide || !ChessDimension.isChessDim(level)) return;
+        if (!(event.getLevel() instanceof Level level) || !level.isClientSide) return;
+        if (!ChessDimension.isChessDim(level)) return;
+        var light = ModBlocks.STURDY_TORCH.get();
         var chunk = event.getChunk();
         // findBlocks пропускает секции, в палитре которых нет факелов.
         var positions = new ArrayList<BlockPos>();
-        chunk.findBlocks(state -> state.is(ModBlocks.STURDY_TORCH.get()), (pos, state) -> positions.add(pos.immutable()));
+        chunk.findBlocks(state -> state.is(light), (pos, state) -> positions.add(pos.immutable()));
         if (positions.isEmpty()) LAMPS.remove(chunk.getPos().toLong());
         else LAMPS.put(chunk.getPos().toLong(), positions);
     }
@@ -64,8 +66,8 @@ public final class ChessTorchGlow {
             float x = (i == 0 || i == 3) ? -w : w;
             float y = i < 2 ? -h : h;
             out.addVertex(p.x, p.y, p.z).setColor(color);
-            out.addVertex(p.x + x, p.y, p.z).setColor(0x00FF7F18);
-            out.addVertex(p.x, p.y + y, p.z).setColor(0x00FF7F18);
+            out.addVertex(p.x + x, p.y, p.z).setColor(color & 0x00FFFFFF);
+            out.addVertex(p.x, p.y + y, p.z).setColor(color & 0x00FFFFFF);
         }
     }
 
@@ -74,6 +76,8 @@ public final class ChessTorchGlow {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || LAMPS.isEmpty()) return;
         var level = Minecraft.getInstance().level;
         if (!ChessDimension.isChessDim(level)) return;
+        var light = ModBlocks.STURDY_TORCH.get();
+        int radius = 88;
         var shader = GameRenderer.getPositionColorShader();
         if (shader == null) return;
         var eye = event.getCamera().getPosition();
@@ -81,10 +85,13 @@ public final class ChessTorchGlow {
         BufferBuilder out = null;
         float time = (level.getGameTime() % 24000 + event.getPartialTick().getGameTimeDeltaPartialTick(false)) * 0.35f;
         for (var lights : LAMPS.values()) {
+            // Skip chunks beyond the torch glow radius.
+            var first = lights.getFirst();
+            if (Math.abs(first.getX() - eye.x) > radius + 16 || Math.abs(first.getZ() - eye.z) > radius + 16) continue;
             for (var pos : lights) {
                 double distance = pos.distToCenterSqr(eye);
-                if (distance > 88 * 88 || !level.hasChunkAt(pos)
-                        || !level.getBlockState(pos).is(ModBlocks.STURDY_TORCH.get())) continue;
+                if (distance > radius * radius || !level.hasChunkAt(pos)
+                        || !level.getBlockState(pos).is(light)) continue;
                 point.set((float) (pos.getX() + 0.5 - eye.x), (float) (pos.getY() + 0.76 - eye.y),
                         (float) (pos.getZ() + 0.5 - eye.z));
                 event.getModelViewMatrix().transformDirection(point);
@@ -101,6 +108,8 @@ public final class ChessTorchGlow {
         if (buffer == null) buffer = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
         RenderSystem.enableBlend();
         RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthFunc(org.lwjgl.opengl.GL11.GL_LEQUAL);
         RenderSystem.depthMask(false);
         RenderSystem.disableCull();
         buffer.bind();

@@ -1,6 +1,7 @@
 package net.fantik.lostdreams.block.entity;
 
 import net.fantik.lostdreams.entity.AvoidZirconCampfireGoal;
+import net.fantik.lostdreams.item.ModItems;
 import net.fantik.lostdreams.particle.ModParticles;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -19,8 +20,8 @@ import net.minecraft.world.Containers;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CampfireCookingRecipe;
-import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
@@ -31,12 +32,12 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
 
 import javax.annotation.Nullable;
-import java.util.Optional;
 
 public class ZirconCampfireBlockEntity extends BlockEntity implements Clearable {
 
     private static final int BURN_COOL_SPEED = 2;
     private static final float COOK_SPEED_MULTIPLIER = 1.5f;
+    public static final int COAL_BASE_TICKS = 600;
 
     private final NonNullList<ItemStack> items = NonNullList.withSize(4, ItemStack.EMPTY);
     private final int[] cookingProgress = new int[4];
@@ -64,10 +65,11 @@ public class ZirconCampfireBlockEntity extends BlockEntity implements Clearable 
             be.cookingProgress[i]++;
             if (be.cookingProgress[i] >= be.cookingTime[i]) {
                 SingleRecipeInput input = new SingleRecipeInput(stack);
-                ItemStack result = be.quickCheck
-                        .getRecipeFor(input, level)
-                        .map(r -> r.value().assemble(input, level.registryAccess()))
-                        .orElse(stack);
+                ItemStack result = stack.is(Items.COAL)
+                        ? new ItemStack(ModItems.ACTIVATED_COAL.get())
+                        : be.quickCheck.getRecipeFor(input, level)
+                                .map(r -> r.value().assemble(input, level.registryAccess()))
+                                .orElse(stack);
                 if (result.isItemEnabled(level.enabledFeatures())) {
                     Containers.dropItemStack(level,
                             pos.getX(), pos.getY(), pos.getZ(), result);
@@ -159,8 +161,7 @@ public class ZirconCampfireBlockEntity extends BlockEntity implements Clearable 
                              ItemStack food, int cookTime) {
         for (int i = 0; i < this.items.size(); i++) {
             if (this.items.get(i).isEmpty()) {
-                this.cookingTime[i] = Math.max(1,
-                        Math.round(cookTime / COOK_SPEED_MULTIPLIER));
+                this.cookingTime[i] = cookingTicks(cookTime);
                 this.cookingProgress[i] = 0;
                 this.items.set(i, food.consumeAndReturn(1, entity));
                 this.level.gameEvent(GameEvent.BLOCK_CHANGE, this.getBlockPos(),
@@ -174,10 +175,16 @@ public class ZirconCampfireBlockEntity extends BlockEntity implements Clearable 
 
     public NonNullList<ItemStack> getItems() { return items; }
 
-    public Optional<RecipeHolder<CampfireCookingRecipe>> getCookableRecipe(ItemStack stack) {
-        return this.items.stream().noneMatch(ItemStack::isEmpty)
-                ? Optional.empty()
-                : this.quickCheck.getRecipeFor(new SingleRecipeInput(stack), this.level);
+    public static int cookingTicks(int baseTicks) {
+        return Math.max(1, Math.round(baseTicks / COOK_SPEED_MULTIPLIER));
+    }
+
+    public int getCookingTime(ItemStack stack) {
+        if (items.stream().noneMatch(ItemStack::isEmpty)) return 0;
+        // A global campfire_cooking recipe would also work on vanilla campfires.
+        if (stack.is(Items.COAL)) return COAL_BASE_TICKS;
+        return quickCheck.getRecipeFor(new SingleRecipeInput(stack), level)
+                .map(recipe -> recipe.value().getCookingTime()).orElse(0);
     }
 
     private void markUpdated() {

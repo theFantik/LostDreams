@@ -14,8 +14,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.CampfireCookingRecipe;
-import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -27,7 +25,6 @@ import net.minecraft.world.phys.BlockHitResult;
 
 import javax.annotation.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
-import java.util.Optional;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
@@ -96,13 +93,9 @@ public class ZirconCampfireBlock extends CampfireBlock {
                                               InteractionHand hand, BlockHitResult hit) {
         BlockEntity be = level.getBlockEntity(pos);
         if (be instanceof ZirconCampfireBlockEntity campfire) {
-            ItemStack heldItem = player.getItemInHand(hand);
-            Optional<RecipeHolder<CampfireCookingRecipe>> recipe =
-                    campfire.getCookableRecipe(heldItem);
-            if (recipe.isPresent()) {
-                if (!level.isClientSide
-                        && campfire.placeFood(player, heldItem,
-                        recipe.get().value().getCookingTime())) {
+            int cookTime = campfire.getCookingTime(stack);
+            if (cookTime > 0) {
+                if (!level.isClientSide && campfire.placeFood(player, stack, cookTime)) {
                     player.awardStat(Stats.INTERACT_WITH_CAMPFIRE);
                     return ItemInteractionResult.SUCCESS;
                 }

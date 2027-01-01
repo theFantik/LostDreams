@@ -6,6 +6,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
 
 public class ChessDimension {
+    public static final int SQUARE_SIZE = 9;
     public static final int BOARD_Y = 64;
     public static final int MAX_TERRACE_Y = BOARD_Y + 18;
 

@@ -1,10 +1,16 @@
 package net.fantik.lostdreams.block;
 
+import net.fantik.lostdreams.block.custom.RetrowaveGroundBlock;
+import net.fantik.lostdreams.block.custom.RetrowaveNodeBlock;
 import net.fantik.lostdreams.LostDreams;
 import net.fantik.lostdreams.block.custom.*;
 import net.fantik.lostdreams.item.ModItems;
 import net.fantik.lostdreams.particle.ModParticles;
 import net.fantik.lostdreams.sound.ModSounds;
+import net.fantik.lostdreams.world.feature.RetrowavePalmFeature;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.block.state.BlockState;
 import net.fantik.lostdreams.world.tree.DuskwillowTreeGrower;
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.core.particles.ParticleOptions;
@@ -12,6 +18,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -29,6 +36,7 @@ import net.neoforged.neoforge.event.BlockEntityTypeAddBlocksEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
+import java.util.List;
 import java.util.function.Supplier;
 
 public class ModBlocks {
@@ -49,8 +57,26 @@ public class ModBlocks {
     public static final DeferredBlock<PortalBlock> CHESS_PORTAL =
             registerPortal("chess_portal", () -> ParticleTypes.WHITE_ASH);
 
+    public static final DeferredBlock<PortalBlock> RETROWAVE_PORTAL =
+            registerPortal("retrowave_portal", () -> ParticleTypes.REVERSE_PORTAL);
+    public static final DeferredBlock<Block> RETROWAVE_STONE = registerBlock("retrowave_stone",
+            () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.STONE).mapColor(MapColor.COLOR_BLACK)));
+    public static final DeferredBlock<RetrowaveGroundBlock> RETROWAVE_GROUND = registerBlock("retrowave_ground",
+            () -> new RetrowaveGroundBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.STONE).mapColor(MapColor.COLOR_PURPLE)));
+    public static final DeferredBlock<RetrowaveNodeBlock> RETROWAVE_NODE = registerBlock("retrowave_node",
+            () -> new RetrowaveNodeBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_MAGENTA)
+                    .sound(SoundType.AMETHYST).strength(0.3F).noCollission().lightLevel(state -> 11)));
+
     public static final DeferredBlock<Block> DUSTY_STONE = registerBlock("dusty_stone",
             () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.STONE)));
+
+    public static final DeferredBlock<Block> DUSTY_STONE_BRICKS = registerBlock("dusty_stone_bricks",
+            () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.STONE_BRICKS)));
+    public static final DeferredBlock<StainedGlassPaneBlock> DUSTY_WINDOW = registerBlock("dusty_window",
+            () -> new StainedGlassPaneBlock(DyeColor.GRAY, BlockBehaviour.Properties.ofFullCopy(Blocks.GRAY_STAINED_GLASS_PANE)));
+    public static final DeferredBlock<CarpetBlock> DUST = registerBlock("dust",
+            () -> new CarpetBlock(BlockBehaviour.Properties.of().mapColor(MapColor.SAND)
+                    .strength(0.2f).sound(SoundType.SAND).noOcclusion().noCollission().requiresCorrectToolForDrops()));
 
     private static DeferredBlock<PortalBlock> registerPortal(String name, Supplier<? extends ParticleOptions> particles) {
         return registerBlock(name, () -> new PortalBlock(BlockBehaviour.Properties.of()
@@ -330,6 +356,115 @@ public class ModBlocks {
     public static final DeferredBlock<PressurePlateBlock> DUSKWILLOW_PRESSURE_PLATE = registerBlock("duskwillow_pressure_plate",
             () -> new PressurePlateBlock(BlockSetType.OAK, BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_PRESSURE_PLATE)));
 
+    public static final DeferredBlock<RotatedPillarBlock> RETROWAVE_PALM_LOG = registerBlock("retrowave_palm_log",
+            () -> new RotatedPillarBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_LOG)) {
+                @Override
+                public net.minecraft.world.level.block.state.BlockState getToolModifiedState(
+                        net.minecraft.world.level.block.state.BlockState state,
+                        net.minecraft.world.item.context.UseOnContext context,
+                        net.neoforged.neoforge.common.ItemAbility itemAbility,
+                        boolean simulate) {
+                    if (itemAbility == net.neoforged.neoforge.common.ItemAbilities.AXE_STRIP) {
+                        return STRIPPED_RETROWAVE_PALM_LOG.get().defaultBlockState()
+                                .setValue(RotatedPillarBlock.AXIS, state.getValue(RotatedPillarBlock.AXIS));
+                    }
+                    return super.getToolModifiedState(state, context, itemAbility, simulate);
+                }
+            });
+
+    public static final DeferredBlock<RotatedPillarBlock> RETROWAVE_PALM_WOOD = registerBlock("retrowave_palm_wood",
+            () -> new RotatedPillarBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_WOOD)) {
+                @Override
+                public net.minecraft.world.level.block.state.BlockState getToolModifiedState(
+                        net.minecraft.world.level.block.state.BlockState state,
+                        net.minecraft.world.item.context.UseOnContext context,
+                        net.neoforged.neoforge.common.ItemAbility itemAbility,
+                        boolean simulate) {
+                    if (itemAbility == net.neoforged.neoforge.common.ItemAbilities.AXE_STRIP) {
+                        return STRIPPED_RETROWAVE_PALM_WOOD.get().defaultBlockState()
+                                .setValue(RotatedPillarBlock.AXIS, state.getValue(RotatedPillarBlock.AXIS));
+                    }
+                    return super.getToolModifiedState(state, context, itemAbility, simulate);
+                }
+            });
+
+    public static final DeferredBlock<RotatedPillarBlock> STRIPPED_RETROWAVE_PALM_LOG = registerBlock("stripped_retrowave_palm_log",
+            () -> new RotatedPillarBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.STRIPPED_OAK_LOG)));
+
+    public static final DeferredBlock<RotatedPillarBlock> STRIPPED_RETROWAVE_PALM_WOOD = registerBlock("stripped_retrowave_palm_wood",
+            () -> new RotatedPillarBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.STRIPPED_OAK_WOOD)));
+
+    public static final DeferredBlock<LeavesBlock> RETROWAVE_PALM_LEAVES = registerBlock("retrowave_palm_leaves",
+            () -> new LeavesBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_LEAVES)));
+
+    public static final DeferredBlock<SaplingBlock> RETROWAVE_PALM_SAPLING = registerBlock("retrowave_palm_sapling",
+            () -> new SaplingBlock(RetrowavePalmFeature.GROWER,
+                    BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_SAPLING)) {
+                @Override
+                protected boolean mayPlaceOn(BlockState state, BlockGetter level, BlockPos pos) {
+                    return state.is(RETROWAVE_GROUND.get()) || super.mayPlaceOn(state, level, pos);
+                }
+            });
+
+    public static final DeferredBlock<Block> RETROWAVE_PALM_PLANKS = registerBlock("retrowave_palm_planks",
+            () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_PLANKS)));
+
+    public static final DeferredBlock<StairBlock> RETROWAVE_PALM_STAIRS = registerBlock("retrowave_palm_stairs",
+            () -> new StairBlock(RETROWAVE_PALM_PLANKS.get().defaultBlockState(),
+                    BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_STAIRS)));
+
+    public static final DeferredBlock<SlabBlock> RETROWAVE_PALM_SLAB = registerBlock("retrowave_palm_slab",
+            () -> new SlabBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_SLAB)));
+
+    public static final DeferredBlock<FenceBlock> RETROWAVE_PALM_FENCE = registerBlock("retrowave_palm_fence",
+            () -> new FenceBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_FENCE)));
+
+    public static final DeferredBlock<FenceGateBlock> RETROWAVE_PALM_FENCE_GATE = registerBlock("retrowave_palm_fence_gate",
+            () -> new FenceGateBlock(ModWoodTypes.RETROWAVE_PALM, BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_FENCE_GATE)));
+
+    public static final DeferredBlock<DoorBlock> RETROWAVE_PALM_DOOR = registerBlock("retrowave_palm_door",
+            () -> new DoorBlock(BlockSetType.OAK, BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_DOOR)));
+
+    public static final DeferredBlock<TrapDoorBlock> RETROWAVE_PALM_TRAPDOOR = registerBlock("retrowave_palm_trapdoor",
+            () -> new TrapDoorBlock(BlockSetType.OAK, BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_TRAPDOOR)));
+
+    public static final DeferredBlock<ButtonBlock> RETROWAVE_PALM_BUTTON = registerBlock("retrowave_palm_button",
+            () -> new ButtonBlock(BlockSetType.OAK, 30, BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_BUTTON)));
+
+    public static final DeferredBlock<PressurePlateBlock> RETROWAVE_PALM_PRESSURE_PLATE = registerBlock("retrowave_palm_pressure_plate",
+            () -> new PressurePlateBlock(BlockSetType.OAK, BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_PRESSURE_PLATE)));
+
+    public static final DeferredBlock<StandingSignBlock> RETROWAVE_PALM_SIGN =
+            BLOCKS.register("retrowave_palm_sign", () -> new StandingSignBlock(
+                    ModWoodTypes.RETROWAVE_PALM, BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_SIGN)));
+
+    public static final DeferredBlock<WallSignBlock> RETROWAVE_PALM_WALL_SIGN =
+            BLOCKS.register("retrowave_palm_wall_sign", () -> new WallSignBlock(
+                    ModWoodTypes.RETROWAVE_PALM, BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_WALL_SIGN)));
+
+    public static final DeferredBlock<CeilingHangingSignBlock> RETROWAVE_PALM_HANGING_SIGN =
+            BLOCKS.register("retrowave_palm_hanging_sign", () -> new CeilingHangingSignBlock(
+                    ModWoodTypes.RETROWAVE_PALM, BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_HANGING_SIGN)));
+
+    public static final DeferredBlock<WallHangingSignBlock> RETROWAVE_PALM_WALL_HANGING_SIGN =
+            BLOCKS.register("retrowave_palm_wall_hanging_sign", () -> new WallHangingSignBlock(
+                    ModWoodTypes.RETROWAVE_PALM, BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_WALL_HANGING_SIGN)));
+    public static final DeferredBlock<StandingSignBlock> DUSKWILLOW_SIGN =
+            BLOCKS.register("duskwillow_sign", () -> new StandingSignBlock(
+                    ModWoodTypes.DUSKWILLOW, BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_SIGN)));
+
+    public static final DeferredBlock<WallSignBlock> DUSKWILLOW_WALL_SIGN =
+            BLOCKS.register("duskwillow_wall_sign", () -> new WallSignBlock(
+                    ModWoodTypes.DUSKWILLOW, BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_WALL_SIGN)));
+
+    public static final DeferredBlock<CeilingHangingSignBlock> DUSKWILLOW_HANGING_SIGN =
+            BLOCKS.register("duskwillow_hanging_sign", () -> new CeilingHangingSignBlock(
+                    ModWoodTypes.DUSKWILLOW, BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_HANGING_SIGN)));
+
+    public static final DeferredBlock<WallHangingSignBlock> DUSKWILLOW_WALL_HANGING_SIGN =
+            BLOCKS.register("duskwillow_wall_hanging_sign", () -> new WallHangingSignBlock(
+                    ModWoodTypes.DUSKWILLOW, BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_WALL_HANGING_SIGN)));
+
 
 
     // surreal блоки
@@ -351,6 +486,39 @@ public class ModBlocks {
 
     public static final DeferredBlock<Block> SURREAL_LIGHTBLUE_ROCK = registerBlock("surreal_lightblue_rock",
             () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.STONE)));
+
+    public record StoneFamily(DeferredBlock<Block> stone, DeferredBlock<SlabBlock> slab,
+                              DeferredBlock<StairBlock> stairs, DeferredBlock<Block> bricks,
+                              DeferredBlock<SlabBlock> brickSlab, DeferredBlock<StairBlock> brickStairs) {}
+
+    public static final StoneFamily SURREAL_BLUE_ROCK_FAMILY = stoneFamily(SURREAL_BLUE_ROCK);
+    public static final StoneFamily SURREAL_RED_ROCK_FAMILY = stoneFamily(SURREAL_RED_ROCK);
+    public static final StoneFamily SURREAL_YELLOW_ROCK_FAMILY = stoneFamily(SURREAL_YELLOW_ROCK);
+    public static final StoneFamily SURREAL_GREEN_ROCK_FAMILY = stoneFamily(SURREAL_GREEN_ROCK);
+    public static final StoneFamily SURREAL_LIGHTBLUE_ROCK_FAMILY = stoneFamily(SURREAL_LIGHTBLUE_ROCK);
+    public static final StoneFamily SURREAL_PURPLE_ROCK_FAMILY = stoneFamily(SURREAL_PURPLE_ROCK);
+    public static final StoneFamily RETROWAVE_STONE_FAMILY = stoneFamily(RETROWAVE_STONE);
+
+    public static final List<StoneFamily> STONE_FAMILIES = List.of(
+            SURREAL_BLUE_ROCK_FAMILY, SURREAL_RED_ROCK_FAMILY, SURREAL_YELLOW_ROCK_FAMILY,
+            SURREAL_GREEN_ROCK_FAMILY, SURREAL_LIGHTBLUE_ROCK_FAMILY, SURREAL_PURPLE_ROCK_FAMILY,
+            RETROWAVE_STONE_FAMILY);
+
+    private static StoneFamily stoneFamily(DeferredBlock<Block> stone) {
+        var name = stone.getId().getPath();
+        var bricks = registerBlock(name + "_bricks", () -> new Block(BlockBehaviour.Properties.ofFullCopy(stone.get())));
+        return new StoneFamily(stone, stoneSlab(name, stone), stoneStairs(name, stone), bricks,
+                stoneSlab(name + "_brick", bricks), stoneStairs(name + "_brick", bricks));
+    }
+
+    private static DeferredBlock<SlabBlock> stoneSlab(String name, DeferredBlock<Block> base) {
+        return registerBlock(name + "_slab", () -> new SlabBlock(BlockBehaviour.Properties.ofFullCopy(base.get())));
+    }
+
+    private static DeferredBlock<StairBlock> stoneStairs(String name, DeferredBlock<Block> base) {
+        return registerBlock(name + "_stairs", () -> new StairBlock(base.get().defaultBlockState(),
+                BlockBehaviour.Properties.ofFullCopy(base.get())));
+    }
 
     public static final DeferredBlock<Block> SURREAL_GLOWCRYSTAL = registerBlock("surreal_glowcrystal",
             () -> new Block(BlockBehaviour.Properties.of()

@@ -11,7 +11,7 @@ import static net.fantik.lostdreams.world.ChessTower.Style.*;
 
 /** План в координатах клеток. Все части одной постройки рассчитываются по одному якорю. */
 final class ChessLandscape {
-    static final int CELL = 9;
+    static final int CELL = ChessDimension.SQUARE_SIZE;
     static final int FLOOR = ChessDimension.BOARD_Y;
     private static final int DISTRICT = 32;
     static final BlockState WHITE = ModBlocks.CHESS_WHITE_PART.get().defaultBlockState();

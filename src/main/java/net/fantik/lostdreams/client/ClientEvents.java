@@ -33,6 +33,8 @@ public class ClientEvents {
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
+            Sheets.addWoodType(ModWoodTypes.RETROWAVE_PALM);
+            Sheets.addWoodType(ModWoodTypes.DUSKWILLOW);
             Sheets.addWoodType(ModWoodTypes.NULL_SIGN_WOOD_TYPE);
             Sheets.addWoodType(ModWoodTypes.NULL_HANGING_SIGN_WOOD_TYPE);
         });
@@ -87,6 +89,8 @@ public class ClientEvents {
         );
         LostDreams.LOGGER.info("Registered Surreal Asteroids dimension effects: lostdreams:surreal_asteroids");
 
+        event.register(ResourceLocation.parse("lostdreams:giga_type"), new ApartmentEffects());
+        event.register(ResourceLocation.parse("lostdreams:retrowave"), new RetrowaveEffects());
         event.register(
                 ResourceLocation.parse("lostdreams:chess_dimension"),
                 new ChessDimensionEffects()

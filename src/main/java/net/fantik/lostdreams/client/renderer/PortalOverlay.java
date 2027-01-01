@@ -49,6 +49,7 @@ public final class PortalOverlay {
         if (portal.isSamePortal(ModBlocks.SKYBLOCK_PORTAL.get())) return 2;
         if (portal.isSamePortal(ModBlocks.GIGA_APARTMENTS_PORTAL.get())) return 3;
         if (portal.isSamePortal(ModBlocks.CHESS_PORTAL.get())) return 4;
+        if (portal.isSamePortal(ModBlocks.RETROWAVE_PORTAL.get())) return 5;
         return -1;
     }
 

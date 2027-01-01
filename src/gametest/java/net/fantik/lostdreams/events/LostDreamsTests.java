@@ -91,7 +91,7 @@ public class LostDreamsTests {
     public static void dimensionBounds(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
         for (var key : List.of(SkyBlockDimension.SKYBLOCK_KEY, ApartmentsDimension.APARTMENTS_KEY,
-                SurrealAsteroidsDimension.SURREAL_ASTEROIDS_KEY, ChessDimension.CHESS_KEY, NullZoneDimension.NULL_ZONE_KEY)) {
+                SurrealAsteroidsDimension.SURREAL_ASTEROIDS_KEY, ChessDimension.CHESS_KEY, RetrowaveDimension.KEY, NullZoneDimension.NULL_ZONE_KEY)) {
             ServerLevel level = server.getLevel(key);
             helper.assertTrue(level != null, "Missing dimension " + key);
             var generator = level.getChunkSource().getGenerator();
@@ -126,7 +126,9 @@ public class LostDreamsTests {
                 "No safe island landing");
         helper.assertTrue(sky.getBlockState(base).is(Blocks.DIAMOND_BLOCK), "Legacy island was overwritten");
         sky.setBlockAndUpdate(base, Blocks.AIR.defaultBlockState());
-        SkyBlockIslandGenerator.getOrCreateLanding(sky, player);
+        var rescue = SkyBlockIslandGenerator.getOrCreateLanding(sky, player);
+        helper.assertTrue(rescue.isPresent() && net.fantik.lostdreams.util.DreamLanding.safe(sky, rescue.get()),
+                "No safe return after the island was mined");
         helper.assertTrue(sky.isEmptyBlock(base), "Returning to a mined island regenerated it");
         var other = player(sky, new UUID(1, 0));
         var second = SkyBlockIslandGenerator.getOrCreateLanding(sky, other);
@@ -175,8 +177,17 @@ public class LostDreamsTests {
 
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void strangePillowWakeUp(GameTestHelper helper) {
-        var level = helper.getLevel();
-        var foot = helper.absolutePos(CENTER.above());
+        checkDream(helper, false);
+    }
+
+    @GameTest(template = "empty", batch = "retrowave_sleep", timeoutTicks = 200)
+    public static void strangePillowToRetrowave(GameTestHelper helper) {
+        checkDream(helper, true);
+    }
+
+    private static void checkDream(GameTestHelper helper, boolean fromChess) {
+        var level = fromChess ? helper.getLevel().getServer().getLevel(ChessDimension.CHESS_KEY) : helper.getLevel();
+        var foot = fromChess ? new BlockPos(-92, 257, -87) : helper.absolutePos(CENTER.above());
         var head = foot.north();
         var bed = Blocks.RED_BED.defaultBlockState().setValue(BedBlock.FACING, Direction.NORTH);
         level.setBlock(foot.below(), Blocks.STONE.defaultBlockState(), 2);
@@ -184,6 +195,7 @@ public class LostDreamsTests {
         level.setBlock(foot, bed.setValue(BedBlock.PART, BedPart.FOOT), 18);
         level.setBlock(head, bed.setValue(BedBlock.PART, BedPart.HEAD), 18);
         var player = helper.makeMockServerPlayerInLevel();
+        if (fromChess) player.teleportTo(level, foot.getX() + 1.5, foot.getY(), foot.getZ() + 0.5, 0, 0);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.STRANGE_PILLOW.get()));
         player.gameMode.useItemOn(player, level, player.getMainHandItem(), InteractionHand.MAIN_HAND,
                 new BlockHitResult(Vec3.atCenterOf(foot), Direction.UP, foot, false));
@@ -194,10 +206,13 @@ public class LostDreamsTests {
         }
         helper.assertTrue(player.getMainHandItem().getCount() == 1, "Creative pillow consumed");
         player.startSleeping(head);
+        // Exercise the successful branch of the Strange Pillow through the wake-up event.
+        player.getRandom().setSeed(42L);
         player.stopSleepInBed(false, false);
         helper.runAfterDelay(6, () -> {
             try {
-                helper.assertTrue(ChessDimension.isChessDim(player.level()), "Wrong dream destination");
+                helper.assertTrue(RetrowaveDimension.isRetrowave(player.level()) || (!fromChess && ChessDimension.isChessDim(player.level())),
+                        "Wrong tier two dream destination");
                 var feet = player.blockPosition();
                 helper.assertTrue(!player.isSleeping() && player.level().isEmptyBlock(feet)
                         && player.level().isEmptyBlock(feet.above())
@@ -205,6 +220,9 @@ public class LostDreamsTests {
                         "Unsafe dream landing at " + feet);
             } finally {
                 level.getServer().getPlayerList().remove(player);
+                if (fromChess) {
+                    for (var pos : List.of(foot, head, foot.below(), head.below())) level.removeBlock(pos, false);
+                }
             }
             helper.succeed();
         });

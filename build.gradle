@@ -19,6 +19,11 @@ group = mod_group_id
 
 repositories {
     maven {
+        name = 'JEI'
+        url = uri('https://maven.blamejared.com')
+        content { includeGroup 'mezz.jei' }
+    }
+    maven {
         name = 'GeckoLib'
         url = uri('https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/')
         content { includeGroup 'software.bernie.geckolib' }
@@ -157,6 +162,11 @@ tasks.named('processResources') {
 // runs after classes, so include its fresh files directly in the first JAR as well.
 def generatedResources = layout.projectDirectory.dir('src/generated/resources')
 def requiredResources = [
+    'data/lostdreams/recipe/null_boat.json',
+    'data/lostdreams/recipe/null_chest_boat.json',
+    'data/lostdreams/recipe/duskwillow_boat.json',
+    'data/lostdreams/recipe/duskwillow_chest_boat.json',
+    'data/lostdreams/recipe/dusty_window.json',
     'data/lostdreams/worldgen/placed_feature/null_cave_spawner_placed.json',
     'assets/lostdreams/models/item/null_zone_portal.json',
     'assets/lostdreams/blockstates/asteroid_portal.json',
@@ -164,7 +174,20 @@ def requiredResources = [
     'assets/lostdreams/blockstates/giga_apartments_portal.json',
     'assets/lostdreams/blockstates/chess_portal.json',
     'assets/lostdreams/blockstates/dusty_stone.json',
+    'assets/lostdreams/blockstates/dusty_stone_bricks.json',
+    'assets/lostdreams/blockstates/dust.json',
+    'assets/lostdreams/blockstates/dusty_window.json',
+    'data/lostdreams/recipe/dusty_stone_bricks.json',
+    'assets/lostdreams/models/item/dream_mythology.json',
+    'data/lostdreams/recipe/dream_mythology.json',
+    'assets/lostdreams/models/item/activated_coal.json',
+    'assets/lostdreams/models/item/strange_staff.json',
+    'assets/lostdreams/models/item/kings_heart.json',
     'assets/lostdreams/models/item/strange_pillow.json',
+    'assets/lostdreams/models/item/sleep_paralysis_blood.json',
+    'assets/lostdreams/models/item/sleep_paralysis_spawn_egg.json',
+    'assets/lostdreams/models/item/bound_thread.json',
+    'data/lostdreams/recipe/bound_thread.json',
     'assets/lostdreams/blockstates/sturdy_torch.json',
     'assets/lostdreams/sounds.json'
 ]
@@ -180,12 +203,11 @@ if (requiredResources.any { !generatedResources.file(it).asFile.isFile() }) {
 
 dependencies {
     implementation "software.bernie.geckolib:geckolib-neoforge-${minecraft_version}:${geckolib_version}"
-    // Example optional mod dependency with JEI
-    // The JEI API is declared for compile time use, while the full JEI artifact is used at runtime
-    // compileOnly "mezz.jei:jei-${mc_version}-common-api:${jei_version}"
-    // compileOnly "mezz.jei:jei-${mc_version}-neoforge-api:${jei_version}"
-    // We add the full version to localRuntime, not runtimeOnly, so that we do not publish a dependency on it
-    // localRuntime "mezz.jei:jei-${mc_version}-neoforge:${jei_version}"
+    def jei = "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
+    compileOnly(jei) { transitive = false }
+    if (providers.gradleProperty("withJei").isPresent()) {
+        localRuntime(jei) { transitive = false }
+    }
 
     // Example mod dependency using a mod jar from ./libs with a flat dir repository
     // This maps to ./libs/coolmod-${mc_version}-${coolmod_version}.jar

@@ -22,14 +22,19 @@ public class ModBlockStateProvider extends BlockStateProvider {
 
     @Override
     protected void registerStatesAndModels() {
+        for (var family : ModBlocks.STONE_FAMILIES) {
+            var stone = blockTexture(family.stone().get());
+            var bricks = blockTexture(family.bricks().get());
+            simpleBlock(family.stone().get());
+            simpleBlock(family.bricks().get());
+            stairsBlock(family.stairs().get(), stone);
+            slabBlock(family.slab().get(), stone, stone);
+            stairsBlock(family.brickStairs().get(), bricks);
+            slabBlock(family.brickSlab().get(), bricks, bricks);
+        }
+
         // Простые блоки
         simpleBlock(ModBlocks.NULL_STONE.get());
-        simpleBlock(ModBlocks.SURREAL_BLUE_ROCK.get());
-        simpleBlock(ModBlocks.SURREAL_RED_ROCK.get());
-        simpleBlock(ModBlocks.SURREAL_PURPLE_ROCK.get());
-        simpleBlock(ModBlocks.SURREAL_GREEN_ROCK.get());
-        simpleBlock(ModBlocks.SURREAL_LIGHTBLUE_ROCK.get());
-        simpleBlock(ModBlocks.SURREAL_YELLOW_ROCK.get());
         simpleBlock(ModBlocks.SURREAL_GLOWCRYSTAL.get());
         simpleBlock(ModBlocks.NULL_BRICKS.get());
         simpleBlock(ModBlocks.NULL_CRACKED_BRICKS.get());
@@ -89,6 +94,51 @@ public class ModBlockStateProvider extends BlockStateProvider {
 
 
         //  дерево
+        logBlock(ModBlocks.RETROWAVE_PALM_LOG.get());
+        logBlock(ModBlocks.STRIPPED_RETROWAVE_PALM_LOG.get());
+        axisBlock(ModBlocks.RETROWAVE_PALM_WOOD.get(),
+                modLoc("block/retrowave_palm_log"),
+                modLoc("block/retrowave_palm_log"));
+        axisBlock(ModBlocks.STRIPPED_RETROWAVE_PALM_WOOD.get(),
+                modLoc("block/stripped_retrowave_palm_log"),
+                modLoc("block/stripped_retrowave_palm_log"));
+        simpleBlock(ModBlocks.RETROWAVE_PALM_PLANKS.get());
+        simpleBlock(ModBlocks.RETROWAVE_PALM_LEAVES.get(), models().cubeAll("retrowave_palm_leaves",
+                blockTexture(ModBlocks.RETROWAVE_PALM_LEAVES.get())).renderType("cutout_mipped"));
+        simpleBlock(ModBlocks.RETROWAVE_PALM_SAPLING.get(),
+                models().cross("retrowave_palm_sapling",
+                        blockTexture(ModBlocks.RETROWAVE_PALM_SAPLING.get())).renderType("cutout"));
+        stairsBlock(ModBlocks.RETROWAVE_PALM_STAIRS.get(),
+                blockTexture(ModBlocks.RETROWAVE_PALM_PLANKS.get()));
+        slabBlock(ModBlocks.RETROWAVE_PALM_SLAB.get(),
+                blockTexture(ModBlocks.RETROWAVE_PALM_PLANKS.get()),
+                blockTexture(ModBlocks.RETROWAVE_PALM_PLANKS.get()));
+        fenceBlock(ModBlocks.RETROWAVE_PALM_FENCE.get(),
+                blockTexture(ModBlocks.RETROWAVE_PALM_PLANKS.get()));
+        fenceGateBlock(ModBlocks.RETROWAVE_PALM_FENCE_GATE.get(),
+                blockTexture(ModBlocks.RETROWAVE_PALM_PLANKS.get()));
+        doorBlockWithRenderType(ModBlocks.RETROWAVE_PALM_DOOR.get(),
+                modLoc("block/retrowave_palm_door_bottom"),
+                modLoc("block/retrowave_palm_door_top"), "cutout");
+        trapdoorBlockWithRenderType(ModBlocks.RETROWAVE_PALM_TRAPDOOR.get(),
+                modLoc("block/retrowave_palm_trapdoor"), true, "cutout");
+        buttonBlock(ModBlocks.RETROWAVE_PALM_BUTTON.get(),
+                blockTexture(ModBlocks.RETROWAVE_PALM_PLANKS.get()));
+        pressurePlateBlock(ModBlocks.RETROWAVE_PALM_PRESSURE_PLATE.get(),
+                blockTexture(ModBlocks.RETROWAVE_PALM_PLANKS.get()));
+        var palmSign = models().getBuilder("retrowave_palm_sign")
+                .texture("particle", blockTexture(ModBlocks.RETROWAVE_PALM_PLANKS.get()));
+        simpleBlock(ModBlocks.RETROWAVE_PALM_SIGN.get(), palmSign);
+        simpleBlock(ModBlocks.RETROWAVE_PALM_WALL_SIGN.get(), palmSign);
+        simpleBlock(ModBlocks.RETROWAVE_PALM_HANGING_SIGN.get(), palmSign);
+        simpleBlock(ModBlocks.RETROWAVE_PALM_WALL_HANGING_SIGN.get(), palmSign);
+        var willowSign = models().getBuilder("duskwillow_sign")
+                .texture("particle", blockTexture(ModBlocks.DUSKWILLOW_PLANKS.get()));
+        simpleBlock(ModBlocks.DUSKWILLOW_SIGN.get(), willowSign);
+        simpleBlock(ModBlocks.DUSKWILLOW_WALL_SIGN.get(), willowSign);
+        simpleBlock(ModBlocks.DUSKWILLOW_HANGING_SIGN.get(), willowSign);
+        simpleBlock(ModBlocks.DUSKWILLOW_WALL_HANGING_SIGN.get(), willowSign);
+
         logBlock(ModBlocks.DUSKWILLOW_LOG.get());
         logBlock(ModBlocks.NULL_LOG.get());
         logBlock(ModBlocks.STRIPPED_NULL_LOG.get());
@@ -240,8 +290,14 @@ public class ModBlockStateProvider extends BlockStateProvider {
         portal(ModBlocks.ASTEROID_PORTAL);
         portal(ModBlocks.SKYBLOCK_PORTAL);
         portal(ModBlocks.GIGA_APARTMENTS_PORTAL);
+        portal(ModBlocks.RETROWAVE_PORTAL);
         portal(ModBlocks.CHESS_PORTAL);
         simpleBlock(ModBlocks.DUSTY_STONE.get());
+        simpleBlock(ModBlocks.DUSTY_STONE_BRICKS.get());
+        paneBlockWithRenderType(ModBlocks.DUSTY_WINDOW.get(), modLoc("block/dusty_window"),
+                modLoc("block/dusty_window_edge"), "translucent");
+        simpleBlock(ModBlocks.DUST.get(), models().withExistingParent("dust", mcLoc("block/carpet"))
+                .texture("wool", modLoc("block/dust")));
 
         // В registerStatesAndModels()
 

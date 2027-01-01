@@ -18,6 +18,10 @@ public class ModChunkGenerators {
             CHUNK_GENERATORS.register("chess_generator",
                     () -> ChessDimensionChunkGenerator.CODEC);
 
+    public static final DeferredHolder<MapCodec<? extends ChunkGenerator>,
+            MapCodec<RetrowaveChunkGenerator>> RETROWAVE_GENERATOR =
+            CHUNK_GENERATORS.register("retrowave_generator", () -> RetrowaveChunkGenerator.CODEC);
+
     public static void register(net.neoforged.bus.api.IEventBus modBus) {
         CHUNK_GENERATORS.register(modBus);
     }

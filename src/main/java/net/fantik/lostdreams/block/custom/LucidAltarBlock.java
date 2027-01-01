@@ -19,7 +19,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 
 public class LucidAltarBlock extends Block {
-    private static final int COST = 10;
+    public static final int COST = 10;
 
     public LucidAltarBlock(Properties properties) {
         super(properties);

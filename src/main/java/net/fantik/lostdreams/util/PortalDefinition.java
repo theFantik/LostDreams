@@ -1,11 +1,12 @@
 package net.fantik.lostdreams.util;
 
-
-
+import net.fantik.lostdreams.item.ModItems;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.neoforge.registries.DeferredBlock;
+import net.neoforged.neoforge.registries.DeferredItem;
 
 import java.util.List;
 
@@ -14,7 +15,7 @@ import java.util.List;
  * Регистрируй новые порталы через PortalRegistry.register(...)
  *
  * Пример:
- * PortalRegistry.register(PortalDefinition.builder()
+ * PortalRegistry.register(PortalDefinition.builder(PortalDefinition.Tier.ZERO)
  *     .frame(ModBlocks.NULL_STONE)
  *     .portalBlock(ModBlocks.NULL_ZONE_PORTAL)
  *     .destination(NullZoneDimension.NULL_ZONE_KEY)
@@ -23,6 +24,19 @@ import java.util.List;
  */
 public class PortalDefinition {
 
+    public enum Tier {
+        ZERO(ModItems.ACTIVATED_COAL),
+        ONE(ModItems.STRANGE_STAFF),
+        TWO(ModItems.KINGS_HEART);
+
+        private final DeferredItem<?> activator;
+
+        Tier(DeferredItem<?> activator) {
+            this.activator = activator;
+        }
+    }
+
+    private final Tier tier;
     private final List<Block> frameBlocks;
     private final Block portalBlock;
     private final ResourceKey<Level> destination;
@@ -32,6 +46,7 @@ public class PortalDefinition {
     private final int maxHeight;
 
     private PortalDefinition(Builder builder) {
+        this.tier = builder.tier;
         this.frameBlocks   = builder.frameBlocks;
         this.portalBlock   = builder.portalBlock;
         this.destination   = builder.destination;
@@ -43,6 +58,7 @@ public class PortalDefinition {
 
     /** First material is used for generated exits. Every listed material is valid in a built frame. */
     public Block getFrameBlock() { return frameBlocks.getFirst(); }
+    public List<Block> getFrameBlocks() { return frameBlocks; }
     public boolean isFrame(Block block) { return frameBlocks.contains(block); }
     public Block getPortalBlock()         { return portalBlock; }
     public ResourceKey<Level> getDestination() { return destination; }
@@ -51,9 +67,16 @@ public class PortalDefinition {
     public int getMaxWidth()              { return maxWidth; }
     public int getMaxHeight()             { return maxHeight; }
 
-    public static Builder builder() { return new Builder(); }
+    public Item getActivator() { return tier.activator.get(); }
+    public static Builder builder(Tier tier) { return new Builder(tier); }
 
     public static class Builder {
+        private final Tier tier;
+
+        private Builder(Tier tier) {
+            this.tier = tier;
+        }
+
         private List<Block> frameBlocks = List.of();
         private Block portalBlock;
         private ResourceKey<Level> destination;

@@ -1,0 +1,45 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "lostdreams:block/retrowave_ground",
+    "tile": "lostdreams:block/retrowave_ground"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 0],
+      "to": [16, 16, 16],
+      "faces": {
+        "up": {
+          "uv": [2, 2, 14, 14],
+          "texture": "#tile",
+          "cullface": "up"
+        },
+        "down": {
+          "uv": [2, 2, 14, 14],
+          "texture": "#tile",
+          "cullface": "down"
+        },
+        "north": {
+          "uv": [2, 0, 14, 15],
+          "texture": "#tile",
+          "cullface": "north"
+        },
+        "south": {
+          "uv": [2, 0, 14, 15],
+          "texture": "#tile",
+          "cullface": "south"
+        },
+        "west": {
+          "uv": [2, 0, 14, 15],
+          "texture": "#tile",
+          "cullface": "west"
+        },
+        "east": {
+          "uv": [2, 0, 14, 15],
+          "texture": "#tile",
+          "cullface": "east"
+        }
+      }
+    }
+  ]
+}

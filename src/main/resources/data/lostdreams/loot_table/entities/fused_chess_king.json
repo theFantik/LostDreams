@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:entity",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "lostdreams:chess_fusion_eye"
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "lostdreams:summoning_grimoire"
+        }
+      ]
+    }
+  ],
+  "random_sequence": "lostdreams:entities/fused_chess_king"
+}

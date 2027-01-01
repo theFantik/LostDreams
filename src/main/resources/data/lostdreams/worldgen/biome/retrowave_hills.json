@@ -1,0 +1,24 @@
+{
+  "carvers": {},
+  "downfall": 0.0,
+  "effects": {
+    "fog_color": 8397501,
+    "sky_color": 1246763,
+    "water_color": 7551710,
+    "water_fog_color": 3676533
+  },
+  "features": [[], [], [], [], [], [], [], [], [], ["lostdreams:retrowave_palm"]],
+  "has_precipitation": false,
+  "spawn_costs": {},
+  "spawners": {
+    "ambient": [],
+    "axolotls": [],
+    "creature": [],
+    "misc": [],
+    "monster": [],
+    "underground_water_creature": [],
+    "water_ambient": [],
+    "water_creature": []
+  },
+  "temperature": 0.8
+}

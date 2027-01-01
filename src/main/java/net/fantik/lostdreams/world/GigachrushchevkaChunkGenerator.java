@@ -6,16 +6,18 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import net.fantik.lostdreams.LostDreams;
 
+import net.fantik.lostdreams.events.ApartmentSpawns;
+import net.minecraft.core.Holder;
+import net.minecraft.util.random.WeightedRandomList;
+import net.minecraft.world.entity.MobCategory;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.WorldGenRegion;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.NoiseColumn;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.biome.*;
-import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.*;
 import net.minecraft.world.level.levelgen.*;
@@ -26,11 +28,6 @@ import net.neoforged.neoforge.registries.RegisterEvent;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
-/**
- * Облегченный генератор мира "Lost Dreams".
- * Генерирует только бесконечные картофельные поля и систему освещения над ними.
- * Сами хрущевки теперь должны добавляться через JSON структуры (Jigsaw).
- */
 public class GigachrushchevkaChunkGenerator extends ChunkGenerator {
 
     public static final MapCodec<GigachrushchevkaChunkGenerator> CODEC =
@@ -63,71 +60,46 @@ public class GigachrushchevkaChunkGenerator extends ChunkGenerator {
         return CODEC;
     }
 
-    @Override
-    public CompletableFuture<ChunkAccess> fillFromNoise(Blender blender, RandomState randomState,
-                                                        StructureManager sm, ChunkAccess chunk) {
-        int cx = chunk.getPos().x;
-        int cz = chunk.getPos().z;
+    private static final ResourceLocation CITY =
+            ResourceLocation.fromNamespaceAndPath(LostDreams.MOD_ID, "giga_apartments");
 
-        for (int lx = 0; lx < 16; lx++) {
-            for (int lz = 0; lz < 16; lz++) {
-                int wx = cx * 16 + lx;
-                int wz = cz * 16 + lz;
-
-                // 1. Генерация недр (камень и земля)
-                for (int y = -64; y < 0; y++) {
-                    BlockPos p = new BlockPos(wx, y, wz);
-                    if (y < -3) {
-                        setBlockInChunk(chunk, p, Blocks.STONE.defaultBlockState());
-                    } else {
-                        setBlockInChunk(chunk, p, Blocks.DIRT.defaultBlockState());
-                    }
-                }
-
-                // 2. Генерация поверхности (Картофельные поля и вода)
-                BlockPos surfacePos = new BlockPos(wx, 0, wz);
-
-                // Рандомная логика для грядок (каждый 6-й ряд - вода для полива)
-                if (wx % 6 == 0) {
-                    setBlockInChunk(chunk, surfacePos, Blocks.WATER.defaultBlockState());
-                } else {
-                    // Пашня
-                    setBlockInChunk(chunk, surfacePos, Blocks.FARMLAND.defaultBlockState());
-
-                    // Созревший картофель (Age 7)
-                    setBlockInChunk(chunk, surfacePos.above(),
-                            Blocks.POTATOES.defaultBlockState().setValue(CropBlock.AGE, 7));
-
-                    // Магический свет над полями (чтобы картошка росла в пустоте)
-                    setBlockInChunk(chunk, surfacePos.above(2),
-                            Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, 15));
-                }
-            }
-        }
-        return CompletableFuture.completedFuture(chunk);
+    private long citySeed(RandomState random) {
+        return seed ^ random.getOrCreateRandomFactory(CITY).fromHashOf("districts").nextLong();
     }
 
-    /**
-     * Безопасная установка блока в чанк.
-     */
-    private void setBlockInChunk(ChunkAccess chunk, BlockPos pos, BlockState state) {
-        chunk.setBlockState(pos, state, false);
+    @Override
+    public CompletableFuture<ChunkAccess> fillFromNoise(Blender blender, RandomState random,
+                                                        StructureManager structures, ChunkAccess chunk) {
+        ApartmentDistrict.generate(citySeed(random), chunk);
+        return CompletableFuture.completedFuture(chunk);
     }
 
     @Override public void buildSurface(WorldGenRegion level, StructureManager sm, RandomState random, ChunkAccess chunk) {}
     @Override public void applyCarvers(WorldGenRegion level, long seed, RandomState random, BiomeManager bm, StructureManager sm, ChunkAccess chunk, GenerationStep.Carving step) {}
+    @Override
+    public WeightedRandomList<MobSpawnSettings.SpawnerData> getMobsAt(
+            Holder<Biome> biome, StructureManager structures, MobCategory category, BlockPos pos) {
+        // A Strange Staff can replace the biome, but the physical layers stay in place.
+        return ApartmentSpawns.at(category, pos.getY());
+    }
+
     @Override public void spawnOriginalMobs(WorldGenRegion level) {}
 
     @Override public int getBaseHeight(int x, int z, Heightmap.Types type, LevelHeightAccessor level, RandomState random) {
-        return 1; // Поверхность на уровне 0
+        BlockState[] column = ApartmentDistrict.column(citySeed(random), x, z);
+        for (int y = Math.min(level.getMaxBuildHeight(), getMinY() + column.length) - 1;
+             y >= Math.max(level.getMinBuildHeight(), getMinY()); y--) {
+            if (type.isOpaque().test(column[y - getMinY()])) return y + 1;
+        }
+        return level.getMinBuildHeight();
     }
 
     @Override public NoiseColumn getBaseColumn(int x, int z, LevelHeightAccessor level, RandomState random) {
-        return new NoiseColumn(getMinY(), new BlockState[0]);
+        return new NoiseColumn(getMinY(), ApartmentDistrict.column(citySeed(random), x, z));
     }
 
     @Override public void addDebugScreenInfo(List<String> list, RandomState randomState, BlockPos blockPos) {}
-    @Override public int getGenDepth() { return 640; }
+    @Override public int getGenDepth() { return ApartmentDistrict.HEIGHT; }
     @Override public int getSeaLevel() { return 0; }
-    @Override public int getMinY() { return -128; }
+    @Override public int getMinY() { return ApartmentDistrict.MIN_Y; }
 }

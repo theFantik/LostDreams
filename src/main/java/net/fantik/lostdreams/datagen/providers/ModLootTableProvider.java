@@ -57,9 +57,25 @@ public class ModLootTableProvider extends LootTableProvider {
 
         @Override
         protected void generate() {
+            for (var family : ModBlocks.STONE_FAMILIES) {
+                dropSelf(family.bricks().get());
+                dropSelf(family.stairs().get());
+                dropSelf(family.brickStairs().get());
+                add(family.slab().get(), createSlabItemTable(family.slab().get()));
+                add(family.brickSlab().get(), createSlabItemTable(family.brickSlab().get()));
+            }
+
             // Простые блоки — дропают сами себя
             dropSelf(ModBlocks.NULL_STONE.get());
+            dropSelf(ModBlocks.RETROWAVE_GROUND.get());
+            dropSelf(ModBlocks.RETROWAVE_STONE.get());
+            dropSelf(ModBlocks.RETROWAVE_NODE.get());
             dropSelf(ModBlocks.DUSTY_STONE.get());
+            dropSelf(ModBlocks.DUSTY_STONE_BRICKS.get());
+            dropWhenSilkTouch(ModBlocks.DUSTY_WINDOW.get());
+            add(ModBlocks.DUST.get(), block -> LootTable.lootTable().withPool(LootPool.lootPool()
+                    .when(MatchTool.toolMatches(ItemPredicate.Builder.item().of(ItemTags.SHOVELS)))
+                    .add(LootItem.lootTableItem(block))));
             dropSelf(ModBlocks.NULL_BLOSSOM.get());
             dropSelf(ModBlocks.NULL_BRICKS.get());
             dropSelf(ModBlocks.NULL_CRACKED_BRICKS.get());
@@ -88,6 +104,33 @@ public class ModLootTableProvider extends LootTableProvider {
             dropSelf(ModBlocks.DREAM_ELITE_GENERATOR.get());
 
             //  дерево
+            dropSelf(ModBlocks.RETROWAVE_PALM_LOG.get());
+            dropSelf(ModBlocks.RETROWAVE_PALM_WOOD.get());
+            dropSelf(ModBlocks.STRIPPED_RETROWAVE_PALM_LOG.get());
+            dropSelf(ModBlocks.STRIPPED_RETROWAVE_PALM_WOOD.get());
+            dropSelf(ModBlocks.RETROWAVE_PALM_PLANKS.get());
+            dropSelf(ModBlocks.RETROWAVE_PALM_STAIRS.get());
+            dropSelf(ModBlocks.RETROWAVE_PALM_FENCE.get());
+            dropSelf(ModBlocks.RETROWAVE_PALM_FENCE_GATE.get());
+            dropSelf(ModBlocks.RETROWAVE_PALM_BUTTON.get());
+            dropSelf(ModBlocks.RETROWAVE_PALM_PRESSURE_PLATE.get());
+            dropSelf(ModBlocks.RETROWAVE_PALM_TRAPDOOR.get());
+            dropSelf(ModBlocks.RETROWAVE_PALM_SAPLING.get());
+            add(ModBlocks.RETROWAVE_PALM_SLAB.get(), createSlabItemTable(ModBlocks.RETROWAVE_PALM_SLAB.get()));
+            add(ModBlocks.RETROWAVE_PALM_DOOR.get(), createDoorTable(ModBlocks.RETROWAVE_PALM_DOOR.get()));
+            add(ModBlocks.RETROWAVE_PALM_LEAVES.get(), createLeavesDrops(
+                    ModBlocks.RETROWAVE_PALM_LEAVES.get(),
+                    ModBlocks.RETROWAVE_PALM_SAPLING.get(),
+                    NORMAL_LEAVES_SAPLING_CHANCES));
+            dropSelf(ModBlocks.RETROWAVE_PALM_SIGN.get());
+            dropSelf(ModBlocks.DUSKWILLOW_SIGN.get());
+            dropSelf(ModBlocks.RETROWAVE_PALM_HANGING_SIGN.get());
+            dropSelf(ModBlocks.DUSKWILLOW_HANGING_SIGN.get());
+            dropOther(ModBlocks.RETROWAVE_PALM_WALL_SIGN.get(), ModBlocks.RETROWAVE_PALM_SIGN.get());
+            dropOther(ModBlocks.DUSKWILLOW_WALL_SIGN.get(), ModBlocks.DUSKWILLOW_SIGN.get());
+            dropOther(ModBlocks.RETROWAVE_PALM_WALL_HANGING_SIGN.get(), ModBlocks.RETROWAVE_PALM_HANGING_SIGN.get());
+            dropOther(ModBlocks.DUSKWILLOW_WALL_HANGING_SIGN.get(), ModBlocks.DUSKWILLOW_HANGING_SIGN.get());
+
             dropSelf(ModBlocks.DUSKWILLOW_LOG.get());
             dropSelf(ModBlocks.DUSKWILLOW_WOOD.get());
             dropSelf(ModBlocks.STRIPPED_DUSKWILLOW_LOG.get());

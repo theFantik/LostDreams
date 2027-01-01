@@ -1,6 +1,8 @@
 package net.fantik.lostdreams.util;
 
+import net.fantik.lostdreams.world.ApartmentDistrict;
 import net.fantik.lostdreams.world.dimension.ApartmentsDimension;
+import net.fantik.lostdreams.world.dimension.RetrowaveDimension;
 import net.fantik.lostdreams.world.dimension.ChessDimension;
 import net.fantik.lostdreams.world.dimension.SkyBlockDimension;
 import net.fantik.lostdreams.world.dimension.SkyBlockIslandGenerator;
@@ -36,8 +38,9 @@ public class PortalTeleporter {
         ServerLevel target = source.getServer().getLevel(key);
         if (target == null || target == source) return null;
 
-        BlockPos exit = findExistingPortal(target, entry, def);
-        if (exit == null) exit = createPortal(target, entry, def);
+        BlockPos near = target.getWorldBorder().clampToBounds(entry);
+        BlockPos exit = findExistingPortal(target, near, def);
+        if (exit == null) exit = createPortal(target, near, def);
         if (exit == null) {
             if (entity instanceof ServerPlayer player) {
                 player.displayClientMessage(Component.translatable("message.lostdreams.no_safe_landing"), true);
@@ -112,12 +115,16 @@ public class PortalTeleporter {
 
     static BlockPos createPortal(ServerLevel level, BlockPos near, PortalDefinition def) {
         boolean needsPad = SurrealAsteroidsDimension.isSurrealAsteroids(level) || SkyBlockDimension.isSkyBlock(level);
-        BlockPos target = findSafeSpot(level, near, def, needsPad);
-
-        if (target == null) return null;
-
         int w = def.getMinWidth();
         int h = def.getMinHeight();
+        near = level.getWorldBorder().clampToBounds(near);
+        BlockPos target = def.getDestination().equals(RetrowaveDimension.KEY)
+                ? null : findSafeSpot(level, near, def, needsPad);
+        if (target == null && !needsPad) target = surfaceExit(level, near, w, h);
+        if (target == null) target = raisedExit(level, near, w, h);
+        if (target == null) return null;
+        needsPad = needsPad || !hasWalkableExits(level, target, w);
+
         BlockState frame = def.getFrameBlock().defaultBlockState();
         BlockState portalState = def.getPortalBlock().defaultBlockState();
 
@@ -153,12 +160,57 @@ public class PortalTeleporter {
         return target;
     }
 
+    @Nullable
+    private static BlockPos surfaceExit(ServerLevel level, BlockPos near, int width, int height) {
+        // Resolve the actual destination surface, even when those chunks haven't been loaded yet.
+        for (BlockPos pos : BlockPos.withinManhattan(near, 12, 0, 12)) {
+            if (!level.getWorldBorder().isWithinBounds(pos)) continue;
+            int ground = level.getChunkAt(pos).getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                    pos.getX() & 15, pos.getZ() & 15);
+            BlockPos exit = pos.atY(ground + 2);
+            if (isAreaClearForPortal(level, exit, width, height) && hasWalkableExits(level, exit, width)) return exit;
+        }
+        return null;
+    }
+
+    @Nullable
+    private static BlockPos raisedExit(ServerLevel level, BlockPos near, int width, int height) {
+        // Over water, steep slopes and forests, build above the full footprint without clearing it.
+        for (BlockPos pos : BlockPos.withinManhattan(near, 16, 0, 16)) {
+            if (!level.getWorldBorder().isWithinBounds(pos.offset(-1, 0, -2))
+                    || !level.getWorldBorder().isWithinBounds(pos.offset(width, 0, 2))) continue;
+            int top = level.getMinBuildHeight() - 1;
+            for (BlockPos floor : BlockPos.betweenClosed(pos.offset(-1, 0, -2), pos.offset(width, 0, 2))) {
+                top = Math.max(top, level.getChunkAt(floor).getHeight(Heightmap.Types.WORLD_SURFACE,
+                        floor.getX() & 15, floor.getZ() & 15));
+            }
+            BlockPos exit = pos.atY(top < level.getMinBuildHeight() ? 96 : top + 2);
+            if (canPlaceLanding(level, exit, width, height)) return exit;
+            if (exit.getY() + height >= level.getMaxBuildHeight()) {
+                // A roof at the build limit must not hide empty space underneath it.
+                int highest = level.getMaxBuildHeight() - height - 1;
+                for (int y = highest; y > highest - 32; y -= height + 2) {
+                    BlockPos below = pos.atY(y);
+                    if (canPlaceLanding(level, below, width, height)) return below;
+                }
+            }
+        }
+        return null;
+    }
+
+    @Nullable
     private static BlockPos findSafeSpot(ServerLevel level, BlockPos near, PortalDefinition def, boolean needsPad) {
         int w = def.getMinWidth();
         int h = def.getMinHeight();
         boolean apartments = ApartmentsDimension.isApartments(level);
         boolean chess = ChessDimension.isChessDim(level);
-        if (apartments) near = near.atY(2);
+        if (apartments) {
+            // Reserve the first choice for the street. Keep the old field entrance for existing chunks.
+            for (BlockPos pos : BlockPos.withinManhattan(near.atY(ApartmentDistrict.STREET + 2), 16, 0, 16)) {
+                if (isAreaClearForPortal(level, pos, w, h) && hasWalkableExits(level, pos, w)) return pos.immutable();
+            }
+            near = near.atY(2);
+        }
         if (chess) near = near.atY(ChessDimension.BOARD_Y + 2);
         if (needsPad && (near.getY() < level.getMinBuildHeight() + 2 || near.getY() + h >= level.getMaxBuildHeight())) {
             near = near.atY(80);
@@ -166,20 +218,27 @@ public class PortalTeleporter {
         // Do not reserve the volume needed to generate a future Skyblock starter island.
         if (SkyBlockDimension.isSkyBlock(level) && SkyBlockIslandGenerator.nearStarterSite(near)) near = near.atY(96);
 
-        for (BlockPos pos : BlockPos.withinManhattan(near, 16, apartments ? 0 : 16, 16)) {
-            if (needsPad ? canPlaceLanding(level, pos, w, h) : isAreaClearForPortal(level, pos, w, h)) {
+        for (BlockPos pos : BlockPos.withinManhattan(near, 12, apartments ? 0 : 6, 12)) {
+            if (needsPad ? canPlaceLanding(level, pos, w, h)
+                    : isAreaClearForPortal(level, pos, w, h)
+                    && (hasWalkableExits(level, pos, w) || canPlaceLanding(level, pos, w, h))) {
                 return pos.immutable();
             }
         }
-        // High terraces and first trips from low-lying worlds may have no floor near the entry height.
-        if (chess || apartments || level.dimension() == Level.OVERWORLD) {
-            for (BlockPos pos : BlockPos.withinManhattan(near, 16, 0, 16)) {
-                int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, pos.getX(), pos.getZ());
-                BlockPos surface = pos.atY(y + 1);
-                if (isAreaClearForPortal(level, surface, w, h)) return surface;
+        return null;
+    }
+
+    private static boolean hasWalkableExits(ServerLevel level, BlockPos pos, int width) {
+        for (int x = 0; x < width; x++) {
+            for (int z = -1; z <= 1; z += 2) {
+                BlockPos floor = pos.offset(x, -2, z);
+                if (!level.getWorldBorder().isWithinBounds(floor)
+                        || !DreamLanding.safeFloor(level, floor)
+                        || !level.isEmptyBlock(floor.above()) || !level.isEmptyBlock(floor.above(2))
+                        || !level.isEmptyBlock(floor.above(3))) return false;
             }
         }
-        return null;
+        return true;
     }
 
     // Validate the entire pad before writing. Never clear blocks for the frame or the exits.
@@ -194,7 +253,7 @@ public class PortalTeleporter {
             boolean frame = floor.getZ() == pos.getZ();
             BlockState state = level.getBlockState(floor);
             if (!state.isAir() && (frame || state.hasBlockEntity() || !state.getFluidState().isEmpty()
-                    || !state.isFaceSturdy(level, floor, Direction.UP))) return false;
+                    || !DreamLanding.safeFloor(level, floor))) return false;
             int clearance = frame ? height + 1 : 2;
             for (int y = 1; y <= clearance; y++) {
                 if (!level.isEmptyBlock(floor.above(y))) return false;

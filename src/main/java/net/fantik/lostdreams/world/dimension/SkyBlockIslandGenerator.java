@@ -1,5 +1,6 @@
 package net.fantik.lostdreams.world.dimension;
 
+import net.fantik.lostdreams.util.DreamLanding;
 import net.fantik.lostdreams.util.IslandShapeUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -50,7 +51,7 @@ public class SkyBlockIslandGenerator {
             while (data.occupied.contains(slot)) slot++;
         }
         BlockPos base = origin(slot);
-        if (!level.getWorldBorder().isWithinBounds(base)) return Optional.empty();
+        if (!level.getWorldBorder().isWithinBounds(base)) return DreamLanding.find(level, base);
         if (isEmptySite(level, base)) {
             generateIsland(level, base);
         }
@@ -71,17 +72,10 @@ public class SkyBlockIslandGenerator {
 
     private static Optional<BlockPos> findLanding(ServerLevel level, BlockPos base) {
         for (BlockPos feet : BlockPos.withinManhattan(base.above(2), 10, 12, 10)) {
-            if (!level.getWorldBorder().isWithinBounds(feet)
-                    || !level.isEmptyBlock(feet) || !level.isEmptyBlock(feet.above())) continue;
-            BlockPos floor = feet.below();
-            var state = level.getBlockState(floor);
-            if (state.isFaceSturdy(level, floor, Direction.UP) && state.getFluidState().isEmpty()
-                    && !state.is(Blocks.MAGMA_BLOCK) && !state.is(Blocks.CAMPFIRE)
-                    && !state.is(Blocks.SOUL_CAMPFIRE)) {
-                return Optional.of(feet.immutable());
-            }
+            if (DreamLanding.safe(level, feet)) return Optional.of(feet.immutable());
         }
-        return Optional.empty();
+        // A mined starter island stays mined. Put any emergency platform outside its build area.
+        return DreamLanding.find(level, base.east(13));
     }
 
     private static final class Islands extends SavedData {

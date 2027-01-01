@@ -127,6 +127,20 @@ vec4 chess(vec2 p, float t) {
     return vec4(mix(mist, tile, fog) + vec3(1.0, 0.76, 0.45) * stars, stars + 0.28 * fog);
 }
 
+vec4 retrowave(vec2 p, float t) {
+    float depth = max(0.04, p.y - 0.06);
+    vec2 grid = vec2(p.x * 1.7, 1.0) / depth + vec2(0.0, 1.55*t);
+    vec2 cell = abs(fract(grid + 0.5) - 0.5);
+    float lines = 1.0 - smoothstep(0.015, 0.045, min(cell.x, cell.y));
+    float glow = exp(-12.0 * abs(p.y - 0.06));
+    vec2 disc = p + vec2(0.0, 0.23);
+    float sun = step(length(disc), 0.36) * max(step(disc.y, -0.07), step(0.26, fract(disc.y * 10.0)));
+    float stars = sparks(p*5.0, t, 1.12) * step(p.y, 0.0);
+    vec3 violet = vec3(0.07,0.012,0.18) + glow*vec3(0.58,0.035,0.8);
+    float neon = mix(sun, lines, smoothstep(0.05,0.15,p.y));
+    return vec4(violet + neon*vec3(0.91,0.06,0.96) + stars*vec3(1.0,0.61,1.0), 0.39*neon+stars);
+}
+
 void main() {
     float intensity = Transition.y;
     float t = Transition.z;
@@ -138,7 +152,8 @@ void main() {
     else if (Transition.x < 1.5) layer = asteroids(p, t);
     else if (Transition.x < 2.5) layer = skyblock(p, p / aspect, t);
     else if (Transition.x < 3.5) layer = apartments(p, p / aspect, t);
-    else layer = chess(p, t);
+    else if (Transition.x < 4.5) layer = chess(p, t);
+    else layer = retrowave(p, t);
 
     // Keep the crosshair clear until the final part of the transition.
     float edge = smoothstep(0.24, 1.13, length(view));

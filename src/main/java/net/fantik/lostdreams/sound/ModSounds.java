@@ -14,6 +14,26 @@ public class ModSounds {
     public static final DeferredRegister<SoundEvent> SOUND_EVENTS =
             DeferredRegister.create(Registries.SOUND_EVENT, LostDreams.MOD_ID);
 
+    public record ParalysisSounds(DeferredHolder<SoundEvent, SoundEvent> appear,
+                                  DeferredHolder<SoundEvent, SoundEvent> ambient,
+                                  DeferredHolder<SoundEvent, SoundEvent> attack,
+                                  DeferredHolder<SoundEvent, SoundEvent> hurt,
+                                  DeferredHolder<SoundEvent, SoundEvent> death,
+                                  DeferredHolder<SoundEvent, SoundEvent> step) {
+        private ParalysisSounds(String id) {
+            this(sound(id, "appear"), sound(id, "ambient"), sound(id, "attack"),
+                    sound(id, "hurt"), sound(id, "death"), sound(id, "step"));
+        }
+
+        private static DeferredHolder<SoundEvent, SoundEvent> sound(String id, String action) {
+            return SOUND_EVENTS.register("entity." + id + "." + action, SoundEvent::createVariableRangeEvent);
+        }
+    }
+
+    public static final ParalysisSounds PARALYSIS = new ParalysisSounds("sleep_paralysis");
+    public static final ParalysisSounds NULL_PARALYSIS = new ParalysisSounds("null_sleep_paralysis");
+    public static final ParalysisSounds STRANGE_PARALYSIS = new ParalysisSounds("strange_sleep_paralysis");
+
     private static DeferredHolder<SoundEvent, SoundEvent> stalker(String name) {
         return SOUND_EVENTS.register("entity.lucid_stalker." + name, SoundEvent::createVariableRangeEvent);
     }

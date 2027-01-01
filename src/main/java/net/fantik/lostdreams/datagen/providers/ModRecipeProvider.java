@@ -9,6 +9,8 @@ import net.minecraft.data.PackOutput;
 import net.minecraft.data.recipes.*;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.level.block.Block;
 import net.neoforged.neoforge.common.conditions.IConditionBuilder;
 
 import java.util.concurrent.CompletableFuture;
@@ -21,10 +23,174 @@ public class ModRecipeProvider extends RecipeProvider implements IConditionBuild
 
     @Override
     protected void buildRecipes(RecipeOutput output) {
-        ShapelessRecipeBuilder.shapeless(RecipeCategory.BUILDING_BLOCKS, ModBlocks.DUSTY_STONE.get(), 4)
-                .requires(Items.STONE, 4)
-                .requires(Items.SAND)
-                .unlockedBy("has_stone", has(Items.STONE))
+        for (var family : ModBlocks.STONE_FAMILIES) {
+            var stone = family.stone().get();
+            var bricks = family.bricks().get();
+            ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, bricks, 4)
+                    .pattern("##").pattern("##").define('#', stone)
+                    .unlockedBy(getHasName(stone), has(stone)).save(output);
+            stoneShapes(output, stone, family.slab().get(), family.stairs().get());
+            stoneShapes(output, bricks, family.brickSlab().get(), family.brickStairs().get());
+            cutStone(output, stone, bricks, 1);
+            cutStone(output, stone, family.brickSlab().get(), 2);
+            cutStone(output, stone, family.brickStairs().get(), 1);
+        }
+
+        woodenBoat(output, ModItems.NULL_BOAT.get(), ModBlocks.NULL_PLANKS.get());
+        chestBoat(output, ModItems.NULL_CHEST_BOAT.get(), ModItems.NULL_BOAT.get());
+        woodenBoat(output, ModItems.RETROWAVE_PALM_BOAT.get(), ModBlocks.RETROWAVE_PALM_PLANKS.get());
+
+        chestBoat(output, ModItems.RETROWAVE_PALM_CHEST_BOAT.get(), ModItems.RETROWAVE_PALM_BOAT.get());
+
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.BUILDING_BLOCKS, ModBlocks.RETROWAVE_PALM_PLANKS.get(), 4)
+                .requires(ModBlocks.RETROWAVE_PALM_LOG.get())
+                .unlockedBy("has_log", has(ModBlocks.RETROWAVE_PALM_LOG.get()))
+                .save(output);
+
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.BUILDING_BLOCKS, ModBlocks.RETROWAVE_PALM_PLANKS.get(), 4)
+                .requires(ModBlocks.RETROWAVE_PALM_WOOD.get())
+                .unlockedBy("has_wood", has(ModBlocks.RETROWAVE_PALM_WOOD.get()))
+                .save(output, ResourceLocation.fromNamespaceAndPath(LostDreams.MOD_ID, "retrowave_palm_planks_from_wood"));
+
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.BUILDING_BLOCKS, ModBlocks.RETROWAVE_PALM_PLANKS.get(), 4)
+                .requires(ModBlocks.STRIPPED_RETROWAVE_PALM_LOG.get())
+                .unlockedBy("has_stripped_log", has(ModBlocks.STRIPPED_RETROWAVE_PALM_LOG.get()))
+                .save(output, ResourceLocation.fromNamespaceAndPath(LostDreams.MOD_ID, "retrowave_palm_planks_from_stripped_log"));
+
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.BUILDING_BLOCKS, ModBlocks.RETROWAVE_PALM_PLANKS.get(), 4)
+                .requires(ModBlocks.STRIPPED_RETROWAVE_PALM_WOOD.get())
+                .unlockedBy("has_stripped_wood", has(ModBlocks.STRIPPED_RETROWAVE_PALM_WOOD.get()))
+                .save(output, ResourceLocation.fromNamespaceAndPath(LostDreams.MOD_ID, "retrowave_palm_planks_from_stripped_wood"));
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, ModBlocks.RETROWAVE_PALM_WOOD.get(), 3)
+                .pattern("##")
+                .pattern("##")
+                .define('#', ModBlocks.RETROWAVE_PALM_LOG.get())
+                .unlockedBy("has_log", has(ModBlocks.RETROWAVE_PALM_LOG.get()))
+                .save(output);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, ModBlocks.STRIPPED_RETROWAVE_PALM_WOOD.get(), 3)
+                .pattern("##")
+                .pattern("##")
+                .define('#', ModBlocks.STRIPPED_RETROWAVE_PALM_LOG.get())
+                .unlockedBy("has_stripped_log", has(ModBlocks.STRIPPED_RETROWAVE_PALM_LOG.get()))
+                .save(output);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, ModBlocks.RETROWAVE_PALM_STAIRS.get(), 4)
+                .pattern("#  ")
+                .pattern("## ")
+                .pattern("###")
+                .define('#', ModBlocks.RETROWAVE_PALM_PLANKS.get())
+                .unlockedBy("has_planks", has(ModBlocks.RETROWAVE_PALM_PLANKS.get()))
+                .save(output);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, ModBlocks.RETROWAVE_PALM_SLAB.get(), 6)
+                .pattern("###")
+                .define('#', ModBlocks.RETROWAVE_PALM_PLANKS.get())
+                .unlockedBy("has_planks", has(ModBlocks.RETROWAVE_PALM_PLANKS.get()))
+                .save(output);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, ModBlocks.RETROWAVE_PALM_FENCE.get(), 3)
+                .pattern("#S#")
+                .pattern("#S#")
+                .define('#', ModBlocks.RETROWAVE_PALM_PLANKS.get())
+                .define('S', net.minecraft.world.item.Items.STICK)
+                .unlockedBy("has_planks", has(ModBlocks.RETROWAVE_PALM_PLANKS.get()))
+                .save(output);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, ModBlocks.RETROWAVE_PALM_FENCE_GATE.get(), 1)
+                .pattern("S#S")
+                .pattern("S#S")
+                .define('#', ModBlocks.RETROWAVE_PALM_PLANKS.get())
+                .define('S', net.minecraft.world.item.Items.STICK)
+                .unlockedBy("has_planks", has(ModBlocks.RETROWAVE_PALM_PLANKS.get()))
+                .save(output);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, ModBlocks.RETROWAVE_PALM_DOOR.get(), 3)
+                .pattern("##")
+                .pattern("##")
+                .pattern("##")
+                .define('#', ModBlocks.RETROWAVE_PALM_PLANKS.get())
+                .unlockedBy("has_planks", has(ModBlocks.RETROWAVE_PALM_PLANKS.get()))
+                .save(output);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, ModBlocks.RETROWAVE_PALM_TRAPDOOR.get(), 2)
+                .pattern("###")
+                .pattern("###")
+                .define('#', ModBlocks.RETROWAVE_PALM_PLANKS.get())
+                .unlockedBy("has_planks", has(ModBlocks.RETROWAVE_PALM_PLANKS.get()))
+                .save(output);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, ModBlocks.RETROWAVE_PALM_SIGN.get(), 3)
+                .pattern("###")
+                .pattern("###")
+                .pattern(" L ")
+                .define('#', ModBlocks.RETROWAVE_PALM_PLANKS.get())
+                .define('L', Items.STICK)
+                .unlockedBy("has_planks", has(ModBlocks.RETROWAVE_PALM_PLANKS.get()))
+                .save(output);
+        ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, ModBlocks.DUSKWILLOW_SIGN.get(), 3)
+                .pattern("###")
+                .pattern("###")
+                .pattern(" L ")
+                .define('#', ModBlocks.DUSKWILLOW_PLANKS.get())
+                .define('L', Items.STICK)
+                .unlockedBy("has_planks", has(ModBlocks.DUSKWILLOW_PLANKS.get()))
+                .save(output);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, ModBlocks.RETROWAVE_PALM_HANGING_SIGN.get(), 6)
+                .pattern("# #")
+                .pattern("LLL")
+                .pattern("LLL")
+                .define('L', ModBlocks.STRIPPED_RETROWAVE_PALM_LOG.get())
+                .define('#', Items.CHAIN)
+                .unlockedBy("has_stripped_log", has(ModBlocks.STRIPPED_RETROWAVE_PALM_LOG.get()))
+                .save(output);
+        ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, ModBlocks.DUSKWILLOW_HANGING_SIGN.get(), 6)
+                .pattern("# #")
+                .pattern("LLL")
+                .pattern("LLL")
+                .define('L', ModBlocks.STRIPPED_DUSKWILLOW_LOG.get())
+                .define('#', Items.CHAIN)
+                .unlockedBy("has_stripped_log", has(ModBlocks.STRIPPED_DUSKWILLOW_LOG.get()))
+                .save(output);
+
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.REDSTONE, ModBlocks.RETROWAVE_PALM_BUTTON.get(), 1)
+                .requires(ModBlocks.RETROWAVE_PALM_PLANKS.get())
+                .unlockedBy("has_planks", has(ModBlocks.RETROWAVE_PALM_PLANKS.get()))
+                .save(output);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, ModBlocks.RETROWAVE_PALM_PRESSURE_PLATE.get(), 1)
+                .pattern("##")
+                .define('#', ModBlocks.RETROWAVE_PALM_PLANKS.get())
+                .unlockedBy("has_planks", has(ModBlocks.RETROWAVE_PALM_PLANKS.get()))
+                .save(output);
+
+        woodenBoat(output, ModItems.DUSKWILLOW_BOAT.get(), ModBlocks.DUSKWILLOW_PLANKS.get());
+        chestBoat(output, ModItems.DUSKWILLOW_CHEST_BOAT.get(), ModItems.DUSKWILLOW_BOAT.get());
+
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.DECORATIONS, ModBlocks.DUSTY_WINDOW.get())
+                .requires(Items.GLASS_PANE)
+                .requires(ModBlocks.DUST.get())
+                .unlockedBy("has_dust", has(ModBlocks.DUST.get()))
+                .save(output);
+
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.DREAM_MYTHOLOGY.get())
+                .requires(Items.BOOK)
+                .requires(Items.FEATHER)
+                .unlockedBy("has_book", has(Items.BOOK))
+                .save(output);
+
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.BUILDING_BLOCKS, ModBlocks.DUSTY_STONE.get())
+                .requires(Items.STONE)
+                .requires(ModBlocks.DUST.get())
+                .unlockedBy("has_dust", has(ModBlocks.DUST.get()))
+                .save(output);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, ModBlocks.DUSTY_STONE_BRICKS.get(), 4)
+                .pattern("##").pattern("##")
+                .define('#', ModBlocks.DUSTY_STONE.get())
+                .unlockedBy("has_dusty_stone", has(ModBlocks.DUSTY_STONE.get()))
                 .save(output);
 
         ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, ModBlocks.CHESS_GRAY_FENCE.get(), 3)
@@ -40,6 +206,12 @@ public class ModRecipeProvider extends RecipeProvider implements IConditionBuild
                 .define('S', ModBlocks.CHESS_GRAY_PART)
                 .define('I', Items.IRON_NUGGET)
                 .unlockedBy("has_gray_part", has(ModBlocks.CHESS_GRAY_PART))
+                .save(output);
+
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.BOUND_THREAD.get())
+                .requires(ModItems.SLEEP_PARALYSIS_BLOOD.get())
+                .requires(Items.STRING, 3)
+                .unlockedBy("has_sleep_paralysis_blood", has(ModItems.SLEEP_PARALYSIS_BLOOD))
                 .save(output);
 
         ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.STRANGE_PILLOW.get())
@@ -358,5 +530,21 @@ public class ModRecipeProvider extends RecipeProvider implements IConditionBuild
                 .unlockedBy("has_meteor_core", has(ModItems.METEOR_CORE))
                 .save(output);
 
+    }
+
+    private static void stoneShapes(RecipeOutput output, Block base, Block slab, Block stairs) {
+        slabBuilder(RecipeCategory.BUILDING_BLOCKS, slab, Ingredient.of(base))
+                .unlockedBy(getHasName(base), has(base)).save(output);
+        stairBuilder(stairs, Ingredient.of(base))
+                .unlockedBy(getHasName(base), has(base)).save(output);
+        cutStone(output, base, slab, 2);
+        cutStone(output, base, stairs, 1);
+    }
+
+    private static void cutStone(RecipeOutput output, Block base, Block result, int count) {
+        var id = ResourceLocation.fromNamespaceAndPath(LostDreams.MOD_ID,
+                getConversionRecipeName(result, base) + "_stonecutting");
+        SingleItemRecipeBuilder.stonecutting(Ingredient.of(base), RecipeCategory.BUILDING_BLOCKS, result, count)
+                .unlockedBy(getHasName(base), has(base)).save(output, id);
     }
 }

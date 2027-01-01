@@ -135,7 +135,6 @@ public class PortalShape {
     }
 
     private boolean isInside(BlockState state) {
-        // Огонь тоже считается пустотой, так как мы им кликаем
         return state.isAir() || state.canBeReplaced() || state.is(def.getPortalBlock());
     }
 
@@ -143,6 +142,10 @@ public class PortalShape {
         return this.bottomLeft != null
                 && this.width >= def.getMinWidth() && this.width <= def.getMaxWidth()
                 && this.height >= def.getMinHeight() && this.height <= def.getMaxHeight();
+    }
+
+    public boolean isComplete() {
+        return numPortalBlocks == width * height;
     }
 
     public void fill() {

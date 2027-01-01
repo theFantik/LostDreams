@@ -11,7 +11,7 @@
   "height": 640,
   "logical_height": 640,
   "infiniburn": "#minecraft:infiniburn_overworld",
-  "effects": "minecraft:overworld",
+  "effects": "lostdreams:giga_type",
   "piglin_safe": false,
   "bed_works": true,
   "respawn_anchor_works": false,

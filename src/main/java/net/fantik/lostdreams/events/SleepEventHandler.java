@@ -1,7 +1,12 @@
 package net.fantik.lostdreams.events;
 
+import net.fantik.lostdreams.util.DreamLanding;
 import net.fantik.lostdreams.LostDreams;
+import net.fantik.lostdreams.entity.SleepParalysisEntity;
 import net.fantik.lostdreams.item.ModItems;
+import net.fantik.lostdreams.item.custom.BoundThreadItem;
+import net.fantik.lostdreams.world.dimension.ApartmentsDimension;
+import net.fantik.lostdreams.world.dimension.RetrowaveDimension;
 import net.fantik.lostdreams.world.dimension.ChessDimension;
 import net.fantik.lostdreams.world.dimension.NullZoneDimension;
 import net.fantik.lostdreams.world.dimension.SkyBlockDimension;
@@ -19,7 +24,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.level.block.BedBlock;
@@ -33,6 +38,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerWakeUpEvent;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -46,14 +52,14 @@ public class SleepEventHandler {
     static final String CURSE_TYPE_NULL = "null_zone";
     static final String CURSE_TYPE_LUCID = "lucid";
     static final String CURSE_TYPE_STRANGE = "strange";
-    private static final List<ResourceKey<Level>> TIER_TWO = List.of(ChessDimension.CHESS_KEY);
+    private static final List<ResourceKey<Level>> TIER_TWO = List.of(ChessDimension.CHESS_KEY, RetrowaveDimension.KEY);
 
     @SubscribeEvent
     public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
         Level level = event.getLevel();
         BlockPos clickedPos = event.getPos();
         BlockState bed = level.getBlockState(clickedPos);
-        if (!(bed.getBlock() instanceof BedBlock)) return;
+        if (!(bed.getBlock() instanceof BedBlock) || event.getItemStack().getItem() instanceof BoundThreadItem) return;
         if (NullZoneDimension.isNullZone(level) || SurrealAsteroidsDimension.isSurrealAsteroids(level)) {
             rejectBed(event, "message.lostdreams.sleep_warning");
             return;
@@ -66,7 +72,7 @@ public class SleepEventHandler {
         else if (stack.is(ModItems.PILLOW.get())) curse = CURSE_TYPE_NULL;
         else return;
 
-        // Не запускаем ванильное взаимодействие с кроватью во второй руке.
+        // Prevent the off hand from also using the bed.
         event.setCanceled(true);
         event.setCancellationResult(InteractionResult.sidedSuccess(level.isClientSide));
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
@@ -131,21 +137,20 @@ public class SleepEventHandler {
         if (SkyBlockDimension.isSkyBlock(source) && !CURSE_TYPE_STRANGE.equals(curse)) return;
         if (!TELEPORTING.add(player.getUUID())) return;
 
-        // PlayerWakeUpEvent приходит до окончания сна. execute() на серверном потоке
-        // выполняется сразу, поэтому ставим переход в очередь после ванильного пробуждения.
+        // Finish the vanilla wake-up before changing dimensions on the server thread.
         MinecraftServer server = source.getServer();
+        int strangeRoll = CURSE_TYPE_STRANGE.equals(curse) ? player.getRandom().nextInt(100) : 0;
         server.tell(new TickTask(server.getTickCount(), () -> {
             try {
                 if (!player.isAlive() || player.isRemoved() || player.isSleeping() || player.level() != source) return;
                 if (CURSE_TYPE_STRANGE.equals(curse)) {
-                    teleportToTierTwo(player, source, bed);
+                    wakeWithStrangePillow(player, bed, strangeRoll);
                 } else if (CURSE_TYPE_LUCID.equals(curse)) {
-                    float roll = player.getRandom().nextFloat();
-                    if (roll < 0.30f) teleportToSkyBlock(player, server);
-                    else if (roll < 0.60f) teleportToSurrealAsteroids(player, server);
-                } else if (CURSE_TYPE_NULL.equals(curse) || player.getRandom().nextFloat() < 0.4f) {
-                    ServerLevel nullZone = server.getLevel(NullZoneDimension.NULL_ZONE_KEY);
-                    if (nullZone != null) teleportToNullZone(player, nullZone);
+                    teleportToTierOne(player, bed, player.getRandom().nextFloat());
+                } else if (CURSE_TYPE_NULL.equals(curse)) {
+                    wakeWithPillow(player, bed, player.getRandom().nextInt(100));
+                } else if (player.getRandom().nextFloat() < 0.4f) {
+                    travelToNullZone(player, bed);
                 }
             } finally {
                 TELEPORTING.remove(player.getUUID());
@@ -153,94 +158,71 @@ public class SleepEventHandler {
         }));
     }
 
-    private static void teleportToTierTwo(ServerPlayer player, ServerLevel source, BlockPos bed) {
+    private static void travelToNullZone(ServerPlayer player, BlockPos bed) {
+        ServerLevel target = player.serverLevel().getServer().getLevel(NullZoneDimension.NULL_ZONE_KEY);
+        if (target == null || !arrive(player, target, DreamLanding.find(target, bed))) {
+            player.displayClientMessage(Component.translatable("message.lostdreams.no_safe_landing"), true);
+        }
+    }
+
+    static void wakeWithPillow(ServerPlayer player, BlockPos bed, int roll) {
+        // Of the 30 rolls that leave the player at home, exactly half are nightmares.
+        if (roll < 70) {
+            travelToNullZone(player, bed);
+        } else if (roll < 85) {
+            SleepParalysisEntity.appearByBed(player, bed);
+        }
+    }
+
+    static void teleportToTierOne(ServerPlayer player, BlockPos bed, float roll) {
+        MinecraftServer server = player.serverLevel().getServer();
+        // Keep all three 30% destinations. Split only the remaining 10% in half.
+        if (roll >= 0.90f) {
+            if (roll < 0.95f) SleepParalysisEntity.appearOnNullBed(player, bed);
+            return;
+        }
+        ServerLevel target = server.getLevel(roll < 0.30f ? SkyBlockDimension.SKYBLOCK_KEY
+                : roll < 0.60f ? SurrealAsteroidsDimension.SURREAL_ASTEROIDS_KEY : ApartmentsDimension.APARTMENTS_KEY);
+        if (target != null) {
+            var landing = SkyBlockDimension.isSkyBlock(target) ? SkyBlockIslandGenerator.getOrCreateLanding(target, player)
+                    : ApartmentsDimension.isApartments(target) ? ApartmentsDimension.findLanding(target, bed)
+                    : DreamLanding.find(target, bed);
+            if (arrive(player, target, landing)) return;
+        }
+        player.displayClientMessage(Component.translatable("message.lostdreams.no_safe_landing"), true);
+        if (player.getRandom().nextBoolean()) SleepParalysisEntity.appearOnNullBed(player, bed);
+    }
+
+    static void wakeWithStrangePillow(ServerPlayer player, BlockPos bed, int roll) {
+        if (roll >= 80) {
+            if (roll < 90) SleepParalysisEntity.appearOnStrangeBed(player, bed);
+            return;
+        }
+
+        ServerLevel source = player.serverLevel();
         List<ServerLevel> targets = destinations(source);
         if (!targets.isEmpty()) {
             ServerLevel target = targets.get(player.getRandom().nextInt(targets.size()));
-            for (BlockPos pos : BlockPos.spiralAround(bed, 24, Direction.EAST, Direction.SOUTH)) {
-                if (!target.getWorldBorder().isWithinBounds(pos)) continue;
-                // Level.getHeight возвращает minY для ещё не загруженного чанка.
-                var chunk = target.getChunkAt(pos);
-                int floorY = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                        pos.getX() & 15, pos.getZ() & 15);
-                if (ChessDimension.isChessDim(target) && floorY > ChessDimension.MAX_TERRACE_Y) continue;
-                BlockPos feet = pos.atY(floorY + 1);
-                if (feet.getY() <= target.getMinBuildHeight() || feet.getY() + 1 >= target.getMaxBuildHeight()) continue;
-                if (!isSafeForPlayer(target, feet) || !target.getBlockState(feet.below())
-                        .isFaceSturdy(target, feet.below(), Direction.UP)
-                        || !target.getFluidState(feet.below()).isEmpty()) continue;
-                player.teleportTo(target, feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5,
-                        player.getYRot(), player.getXRot());
-                player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING,
-                        SLOW_FALLING_DURATION_TICKS, 0, false, true, true));
-                return;
-            }
+            if (arrive(player, target, DreamLanding.find(target, bed))) return;
         }
         player.displayClientMessage(Component.translatable("message.lostdreams.no_safe_landing"), true);
+        if (player.level() == source && player.getRandom().nextBoolean()) {
+            SleepParalysisEntity.appearOnStrangeBed(player, bed);
+        }
     }
 
-    private static void teleportToNullZone(ServerPlayer player, ServerLevel nullZone) {
-        BlockPos safePos = findSafeSpawnPos(nullZone, player.blockPosition());
-        LostDreams.LOGGER.info("Teleporting {} to Null Zone at {}", player.getName().getString(), safePos);
-        player.teleportTo(nullZone,
-                safePos.getX() + 0.5, safePos.getY(), safePos.getZ() + 0.5,
-                player.getYRot(), player.getXRot());
-        player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING,
-                SLOW_FALLING_DURATION_TICKS, 0, false, true, true));
-    }
-
-    private static void teleportToSkyBlock(ServerPlayer player, MinecraftServer server) {
-        ServerLevel skyblock = server.getLevel(SkyBlockDimension.SKYBLOCK_KEY);
-        if (skyblock == null) {
-            LostDreams.LOGGER.warn("SkyBlock dimension not found!");
-            return;
-        }
-
-        var landing = SkyBlockIslandGenerator.getOrCreateLanding(skyblock, player);
-        if (landing.isEmpty()) {
-            player.displayClientMessage(Component.translatable("message.lostdreams.no_safe_landing"), true);
-            return;
-        }
+    private static boolean arrive(ServerPlayer player, ServerLevel target, Optional<BlockPos> landing) {
+        if (landing.isEmpty()) return false;
         BlockPos feet = landing.get();
-        player.teleportTo(skyblock, feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5,
-                player.getYRot(), player.getXRot());
-
-        player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING,
-                SLOW_FALLING_DURATION_TICKS, 0, false, true, true));
-    }
-
-    private static void teleportToSurrealAsteroids(ServerPlayer player, MinecraftServer server) {
-        ServerLevel asteroids = server.getLevel(SurrealAsteroidsDimension.SURREAL_ASTEROIDS_KEY);
-        if (asteroids == null) {
-            LostDreams.LOGGER.warn("Surreal Asteroids dimension not found!");
-            return;
-        }
-
-        BlockPos spawnPos = findAsteroidSurface(asteroids, player.blockPosition());
-
-        player.teleportTo(asteroids,
-                spawnPos.getX() + 0.5,
-                spawnPos.getY() + 1,
-                spawnPos.getZ() + 0.5,
-                player.getYRot(), player.getXRot());
-
-        player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING,
-                SLOW_FALLING_DURATION_TICKS * 3, 0, false, true, true));
-    }
-
-    private static BlockPos findAsteroidSurface(ServerLevel level, BlockPos reference) {
-        for (int attempt = 0; attempt < 20; attempt++) {
-            int x = reference.getX() + level.getRandom().nextInt(64) - 32;
-            int z = reference.getZ() + level.getRandom().nextInt(64) - 32;
-            for (int y = 150; y >= -32; y--) {
-                BlockPos pos = new BlockPos(x, y, z);
-                if (!level.getBlockState(pos).isAir() &&
-                        level.getBlockState(pos.above()).isAir()) {
-                    return pos;
-                }
-            }
-        }
-        return new BlockPos(reference.getX(), 80, reference.getZ());
+        boolean sunset = RetrowaveDimension.isRetrowave(target);
+        if (!player.teleportTo(target, feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5,
+                Set.of(), sunset ? 0 : player.getYRot(), sunset ? -8 : player.getXRot())) return false;
+        player.setDeltaMovement(Vec3.ZERO);
+        player.hurtMarked = true;
+        player.resetFallDistance();
+        int duration = SLOW_FALLING_DURATION_TICKS * (SurrealAsteroidsDimension.isSurrealAsteroids(target) ? 3 : 1);
+        player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, duration, 0, false, true, true));
+        return true;
     }
 
     private static void spawnNullZoneParticles(ServerLevel level, BlockPos pos) {
@@ -269,24 +251,5 @@ public class SleepEventHandler {
         level.sendParticles(ParticleTypes.LARGE_SMOKE, cx, cy + 0.5, cz, 15, 0.4, 0.2, 0.4, 0.03);
         level.sendParticles(ParticleTypes.CRIMSON_SPORE, cx, cy + 0.5, cz, 30, 0.6, 0.6, 0.6, 0.05);
         level.sendParticles(ParticleTypes.FLAME, cx, cy + 0.2, cz, 10, 0.3, 0.1, 0.3, 0.02);
-    }
-
-    private static BlockPos findSafeSpawnPos(ServerLevel level, BlockPos referencePos) {
-        int x = referencePos.getX();
-        int z = referencePos.getZ();
-
-        for (int y = 110; y >= level.getMinBuildHeight(); y--) {
-            BlockPos pos = new BlockPos(x, y, z);
-            if (isSafeForPlayer(level, pos)) return pos;
-        }
-
-        return new BlockPos(x, 64, z);
-    }
-
-    private static boolean isSafeForPlayer(ServerLevel level, BlockPos feetPos) {
-        boolean groundSolid = !level.getBlockState(feetPos.below()).isAir();
-        boolean feetClear = level.getBlockState(feetPos).isAir();
-        boolean headClear = level.getBlockState(feetPos.above()).isAir();
-        return groundSolid && feetClear && headClear;
     }
 }

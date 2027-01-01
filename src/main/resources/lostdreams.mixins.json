@@ -5,7 +5,8 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "LevelRendererMixin",
-    "GuiPortalMixin"
+    "GuiPortalMixin",
+    "BoatRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1

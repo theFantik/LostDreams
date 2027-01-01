@@ -15,6 +15,7 @@ public class ModNetworking {
             RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar(LostDreams.MOD_ID);
 
+        registrar.playToClient(OpenDreamGuidePacket.TYPE, OpenDreamGuidePacket.CODEC, OpenDreamGuidePacket::handle);
         registrar.playToClient(
                 GlowingBlocksPacket.TYPE,
                 GlowingBlocksPacket.STREAM_CODEC,

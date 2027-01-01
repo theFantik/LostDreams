@@ -13,6 +13,9 @@ public class ModFeatures {
     public static final DeferredRegister<Feature<?>> FEATURES =
             DeferredRegister.create(Registries.FEATURE, LostDreams.MOD_ID);
 
+    public static final DeferredHolder<Feature<?>, RetrowavePalmFeature> RETROWAVE_PALM =
+            FEATURES.register("retrowave_palm", () -> new RetrowavePalmFeature(NoneFeatureConfiguration.CODEC));
+
     public static final DeferredHolder<Feature<?>, VoidHoleFeature> VOID_HOLE =
             FEATURES.register("void_hole", () -> new VoidHoleFeature(NoneFeatureConfiguration.CODEC));
 

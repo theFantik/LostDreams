@@ -1,0 +1,10 @@
+{
+  "type": "lostdreams:retrowave_type",
+  "generator": {
+    "type": "lostdreams:retrowave_generator",
+    "biome_source": {
+      "type": "minecraft:fixed",
+      "biome": "lostdreams:retrowave_hills"
+    }
+  }
+}
